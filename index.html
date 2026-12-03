@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تقييم الدورات والشهادات | خيركم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><h1>تقييم الدورات واستلام الشهادات</h1><p>جمعية خيركم لتعليم القرآن الكريم وتحفيظه</p></header>
+<main class="wrap">
+  <div class="card"><h2>اختر دورتك</h2><div class="links" id="list">جاري التحميل...</div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="common.js"></script>
+<script>
+sb.from('courses').select('slug,title,trainer,course_date').eq('active', true).order('course_date', { ascending: false }).then(({ data }) => {
+  $('#list').innerHTML = (data || []).map(c => `<a href="${courseUrl(c.slug)}">${esc(c.title)}<div class="muted">${esc(c.trainer)} • ${c.course_date || ''}</div></a>`).join('') || 'لا توجد دورات متاحة حالياً.';
+});
+</script>
+</body>
+</html>

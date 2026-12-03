@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تقييم الدورة واستلام الشهادة | خيركم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><h1 id="cTitle">جاري التحميل...</h1><p id="cSub">تقييم الدورة واستلام شهادة الحضور</p></header>
+<main class="wrap">
+  <div class="steps" id="steps"></div>
+  <div id="closed" class="card hidden"><h2>عذراً</h2><p>هذه الدورة غير متاحة أو تم إغلاق التقييم.</p></div>
+
+  <!-- 1: البيانات -->
+  <section id="s1" class="card hidden">
+    <h2>١. بياناتك</h2>
+    <p class="muted">اكتب اسمك بدقة كما تريده أن يظهر في الشهادة.</p>
+    <label class="req">الاسم الرباعي (كما سيظهر في الشهادة)</label>
+    <input id="fName" autocomplete="name" maxlength="80">
+    <div class="grid2">
+      <div><label class="req">رقم الجوال</label><input id="fPhone" type="tel" inputmode="numeric" placeholder="05xxxxxxxx" maxlength="15"></div>
+      <div><label>البريد الإلكتروني</label><input id="fEmail" type="email" maxlength="120"></div>
+    </div>
+    <label>جهة العمل / الحلقة / المدرسة</label><input id="fOrg" maxlength="150">
+    <div id="e1" class="err"></div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="b1">التالي ←</button></div>
+    <p class="muted" style="margin-top:18px">سبق أن قيّمت هذه الدورة؟ <a href="#" id="lnkFind">استرجع شهادتك من هنا</a></p>
+  </section>
+
+  <section id="sFind" class="card hidden">
+    <h2>استرجاع الشهادة</h2>
+    <label class="req">رقم الجوال الذي سجلت به</label><input id="findPhone" type="tel" inputmode="numeric">
+    <div id="eFind" class="err"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="bFind">عرض الشهادة</button><button class="btn light" id="bFindBack">رجوع</button></div>
+  </section>
+
+  <!-- 2: التقييم -->
+  <section id="s2" class="card hidden">
+    <h2>٢. تقييم الدورة</h2>
+    <div id="evalBox"></div>
+    <label>ملاحظاتك واقتراحاتك</label><textarea id="fNotes" maxlength="3000"></textarea>
+    <div id="e2" class="err"></div>
+    <div class="row" style="margin-top:16px"><button class="btn light" data-back="1">→ السابق</button><button class="btn" id="b2">التالي ←</button></div>
+  </section>
+
+  <!-- 3: الاختبار -->
+  <section id="s3" class="card hidden">
+    <h2>٣. الاختبار القصير</h2>
+    <p class="muted" id="quizInfo"></p>
+    <div id="quizBox"></div>
+    <div id="e3" class="err"></div>
+    <div class="row" style="margin-top:16px"><button class="btn light" data-back="2">→ السابق</button><button class="btn" id="b3">إرسال واستلام الشهادة</button></div>
+  </section>
+
+  <!-- 4: الشهادة -->
+  <section id="s4" class="hidden">
+    <div class="banner">
+      <h2 style="margin:0;color:var(--green)">🎉 شكراً لحضورك وتقييمك!</h2>
+      <p style="margin:6px 0 0">هذه شهادتك، يمكنك تحميلها الآن والاحتفاظ بها.</p>
+    </div>
+    <div class="card" style="text-align:center">
+      <div id="certLoading">جاري تجهيز الشهادة... <span class="spinner" style="border-color:#6b8e2355;border-top-color:var(--green)"></span></div>
+      <img id="certImg" class="cert-img hidden" alt="الشهادة">
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <button class="btn" id="dlPdf">⬇ تحميل PDF</button>
+        <button class="btn gold" id="dlImg">⬇ تحميل صورة</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>تابع رحلتك التعليمية معنا 🌱</h2>
+      <p>يمكنكم متابعة دوراتنا والتسجيل فيها عبر <b>منصة أكاديمية خيركم</b>:</p>
+      <div class="links">
+        <a href="https://academy.qj.edu.sa/" target="_blank">🎓 منصة أكاديمية خيركم للتدريب</a>
+        <a href="https://abdallameen.github.io/Courses_khayrokom/tutorials.html" target="_blank">📘 شرح المنصة وطريقة التسجيل فيها</a>
+        <a href="https://abdallameen.github.io/Courses_khayrokom/index.html" target="_blank">📅 دوراتنا القادمة</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>جمعية خيركم لتعليم القرآن الكريم وتحفيظه</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="common.js"></script>
+<script>
+const slug = new URLSearchParams(location.search).get('c');
+let course, quiz = [], certCanvas, certName;
+
+function show(id) {
+  ['s1','s2','s3','s4','sFind','closed'].forEach(s => $('#'+s).classList.toggle('hidden', s !== id));
+  const total = course?.quiz_enabled && quiz.length ? 4 : 3;
+  const idx = {s1:1,s2:2,s3:3,s4:total}[id] || 0;
+  $('#steps').innerHTML = idx ? Array.from({length: total}, (_, i) => `<span class="${i < idx ? 'on' : ''}"></span>`).join('') : '';
+  scrollTo({top: 0, behavior: 'smooth'});
+}
+
+async function init() {
+  if (!slug) return show('closed');
+  const { data } = await sb.from('courses').select('*').eq('slug', slug).maybeSingle();
+  if (!data) { $('#cTitle').textContent = 'الدورة غير متاحة'; return show('closed'); }
+  course = data;
+  $('#cTitle').textContent = course.title;
+  $('#cSub').textContent = `${course.trainer ? course.trainer + ' • ' : ''}تقييم الدورة واستلام شهادة الحضور`;
+  document.title = course.title + ' | تقييم وشهادة';
+  if (course.quiz_enabled) {
+    const r = await sb.rpc('get_quiz', { p_slug: slug });
+    quiz = r.data || [];
+  }
+  let html = '', grp = null;
+  (course.eval_questions || []).forEach(q => {
+    if (q.group && q.group !== grp) { grp = q.group; html += `<div class="group-title">${esc(grp)}</div>`; }
+    html += `<div class="q"><div class="qt">${esc(q.text)}</div><div class="opts">${RATING_OPTIONS.map(o =>
+      `<label><input type="radio" name="ev_${esc(q.id)}" value="${o}">${o}</label>`).join('')}</div></div>`;
+  });
+  $('#evalBox').innerHTML = html;
+  $('#quizBox').innerHTML = quiz.map((q, i) => `<div class="q"><div class="qt">${i + 1}. ${esc(q.text)}</div><div class="opts">${
+    (q.options || []).map((o, j) => `<label><input type="radio" name="qz_${q.id}" value="${j}">${esc(o)}</label>`).join('')}</div></div>`).join('');
+  $('#b2').textContent = quiz.length ? 'التالي ←' : 'إرسال واستلام الشهادة';
+  show('s1');
+}
+
+const phoneOk = p => p.replace(/\D/g, '').length >= 8;
+
+$('#b1').onclick = () => {
+  const n = $('#fName').value.trim().replace(/\s+/g, ' ');
+  $('#fName').value = n;
+  if (n.split(' ').length < 3) return $('#e1').textContent = 'فضلاً اكتب الاسم ثلاثياً على الأقل.';
+  if (!phoneOk($('#fPhone').value)) return $('#e1').textContent = 'فضلاً اكتب رقم جوال صحيح.';
+  const em = $('#fEmail').value.trim();
+  if (em && !/^\S+@\S+\.\S+$/.test(em)) return $('#e1').textContent = 'البريد الإلكتروني غير صحيح.';
+  $('#e1').textContent = '';
+  show('s2');
+};
+
+function collectEval() {
+  const ans = {};
+  for (const q of course.eval_questions || []) {
+    const v = document.querySelector(`input[name="ev_${q.id}"]:checked`);
+    if (!v) return null;
+    ans[q.id] = v.value;
+  }
+  return ans;
+}
+
+$('#b2').onclick = () => {
+  if (!collectEval()) return $('#e2').textContent = 'فضلاً أجب على جميع أسئلة التقييم.';
+  $('#e2').textContent = '';
+  if (quiz.length) {
+    $('#quizInfo').textContent = `أجب على الأسئلة التالية — درجة النجاح ${course.quiz_pass_percent}% للحصول على الشهادة.`;
+    show('s3');
+  } else submit($('#b2'), $('#e2'));
+};
+
+$('#b3').onclick = () => {
+  const qa = {};
+  for (const q of quiz) {
+    const v = document.querySelector(`input[name="qz_${q.id}"]:checked`);
+    if (!v) return $('#e3').textContent = 'فضلاً أجب على جميع أسئلة الاختبار.';
+    qa[q.id] = +v.value;
+  }
+  submit($('#b3'), $('#e3'), qa);
+};
+
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show('s' + b.dataset.back));
+
+async function submit(btn, errEl, qa = {}) {
+  btn.disabled = true; const t = btn.textContent; btn.innerHTML = '<span class="spinner"></span> جاري الإرسال';
+  try {
+    const { data, error } = await sb.rpc('submit_response', {
+      p_slug: slug, p_name: $('#fName').value.trim(), p_phone: $('#fPhone').value,
+      p_email: $('#fEmail').value.trim(), p_org: $('#fOrg').value.trim(),
+      p_answers: collectEval(), p_notes: $('#fNotes').value.trim(), p_quiz: qa,
+    });
+    if (error) throw error;
+    if (!data.ok) {
+      if (data.error === 'quiz_failed') errEl.textContent = `نتيجتك ${data.score} من ${data.total}، ودرجة النجاح ${data.pass}%. راجع إجاباتك وحاول مرة أخرى.`;
+      else if (data.error === 'closed') errEl.textContent = 'تم إغلاق التقييم لهذه الدورة.';
+      else errEl.textContent = 'تأكد من صحة البيانات.';
+      return;
+    }
+    await showCert(data.id);
+  } catch (e) { errEl.textContent = 'حدث خطأ في الاتصال، حاول مرة أخرى.'; console.error(e); }
+  finally { btn.disabled = false; btn.textContent = t; }
+}
+
+async function showCert(id) {
+  show('s4');
+  const { data } = await sb.rpc('get_certificate', { p_id: id });
+  certName = data.name;
+  certCanvas = await renderCertificate(data);
+  $('#certImg').src = certCanvas.toDataURL('image/jpeg', 0.85);
+  $('#certImg').classList.remove('hidden'); $('#certLoading').classList.add('hidden');
+}
+$('#dlPdf').onclick = () => certCanvas && downloadPDF(certCanvas, certName);
+$('#dlImg').onclick = () => certCanvas && downloadPNG(certCanvas, certName);
+
+$('#lnkFind').onclick = e => { e.preventDefault(); show('sFind'); };
+$('#bFindBack').onclick = () => show('s1');
+$('#bFind').onclick = async () => {
+  const { data } = await sb.rpc('find_certificate', { p_slug: slug, p_phone: $('#findPhone').value });
+  if (!data) return $('#eFind').textContent = 'لم نجد تقييماً بهذا الرقم لهذه الدورة.';
+  showCert(data);
+};
+
+init();
+</script>
+</body>
+</html>

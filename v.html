@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التحقق من الشهادة | خيركم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><h1>التحقق من صحة الشهادة</h1><p>جمعية خيركم لتعليم القرآن الكريم وتحفيظه</p></header>
+<main class="wrap">
+  <div class="card" id="box">جاري التحقق...</div>
+  <div class="card hidden" id="imgBox" style="text-align:center"><img id="img" class="cert-img"></div>
+  <div class="card">
+    <h2>تابع دوراتنا 🌱</h2>
+    <div class="links">
+      <a href="https://academy.qj.edu.sa/" target="_blank">🎓 منصة أكاديمية خيركم للتدريب</a>
+      <a href="https://abdallameen.github.io/Courses_khayrokom/tutorials.html" target="_blank">📘 شرح المنصة وطريقة التسجيل فيها</a>
+      <a href="https://abdallameen.github.io/Courses_khayrokom/index.html" target="_blank">📅 دوراتنا القادمة</a>
+    </div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+(async () => {
+  const id = new URLSearchParams(location.search).get('id');
+  const { data } = id ? await sb.rpc('get_certificate', { p_id: id }) : { data: null };
+  if (!data) { $('#box').innerHTML = '<h2 style="color:var(--danger)">❌ الشهادة غير موجودة</h2><p>لم يتم العثور على شهادة بهذا الرمز.</p>'; return; }
+  $('#box').innerHTML = `<h2>✅ شهادة معتمدة وصحيحة</h2>
+    <table><tr><th>الاسم</th><td>${esc(data.name)}</td></tr><tr><th>البرنامج</th><td>${esc(data.title)}</td></tr>
+    <tr><th>المدرب</th><td>${esc(data.trainer)}</td></tr><tr><th>التاريخ</th><td>${fmtDate(data.course_date || data.issued)}</td></tr>
+    <tr><th>رقم الشهادة</th><td>${data.cert_no}</td></tr></table>`;
+  const cv = await renderCertificate(data);
+  $('#img').src = cv.toDataURL('image/jpeg', 0.8); $('#imgBox').classList.remove('hidden');
+})();
+</script>
+</body>
+</html>

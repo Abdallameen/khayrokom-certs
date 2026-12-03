@@ -1,0 +1,381 @@
+﻿<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة التحكم | شهادات خيركم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs button{border:0;background:#e6e9da;padding:9px 18px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--green);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:#fff;border-radius:12px;padding:16px;text-align:center;border:1.5px solid #e3e3d5}
+.kpi b{display:block;font-size:2rem;color:var(--green);line-height:1.2}
+.kpi span{color:var(--muted);font-size:.9rem}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;min-width:240px;background:#eee}
+.bar i{display:block;height:100%;font-style:normal;font-size:.72rem;color:#fff;text-align:center;line-height:22px;overflow:hidden}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.qedit{border:1px solid #e3e3d5;border-radius:10px;padding:10px;margin:8px 0;background:#fcfcf8}
+.note{background:#fafaf3;border-right:4px solid var(--gold);padding:8px 12px;border-radius:6px;margin:6px 0}
+.report-head{display:none}
+@media print{
+  body{background:#fff}
+  .noprint,header.top,.tabs{display:none!important}
+  .card{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+  .report-head{display:block;text-align:center;border-bottom:3px solid var(--gold);margin-bottom:10px}
+  .wrap{max-width:100%}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="top"><h1>لوحة تحكم التقييمات والشهادات</h1><p>جمعية خيركم لتعليم القرآن الكريم وتحفيظه</p></header>
+<main class="wrap wide">
+
+<!-- تسجيل الدخول -->
+<section id="login" class="card hidden" style="max-width:420px;margin:30px auto">
+  <h2>تسجيل الدخول</h2>
+  <label>البريد الإلكتروني</label><input id="lEmail" type="email">
+  <label>كلمة المرور</label><input id="lPass" type="password">
+  <div id="lErr" class="err"></div>
+  <button class="btn" id="lBtn" style="margin-top:14px;width:100%">دخول</button>
+</section>
+
+<section id="app" class="hidden">
+  <div class="row noprint" style="justify-content:space-between">
+    <div class="row"><button class="btn" id="btnNew">＋ دورة جديدة</button></div>
+    <div class="row"><span class="muted" id="who"></span><button class="btn light sm" id="btnPass">تغيير كلمة المرور</button><button class="btn light sm" id="btnOut">خروج</button></div>
+  </div>
+
+  <!-- قائمة الدورات -->
+  <div class="card noprint" id="coursesCard">
+    <h2>الدورات</h2>
+    <div class="tbl-wrap"><table><thead><tr><th>الدورة</th><th>المدرب</th><th>التاريخ</th><th>المقيّمون</th><th>الحالة</th><th>الاختبار</th><th></th></tr></thead><tbody id="cList"></tbody></table></div>
+  </div>
+
+  <!-- تفاصيل الدورة -->
+  <div id="detail" class="hidden">
+    <div class="card noprint">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="dTitle" style="margin:0"></h2>
+        <div class="row"><input id="dLink" readonly style="width:340px;direction:ltr"><button class="btn sm gold" id="copyLink">نسخ الرابط</button></div>
+      </div>
+      <div class="tabs"><button data-tab="people" class="on">المشاركون</button><button data-tab="report">التقرير والإحصائيات</button><button data-tab="edit">إعدادات الدورة والاختبار</button></div>
+    </div>
+
+    <div id="tab-people" class="card">
+      <div class="row noprint" style="justify-content:space-between">
+        <input id="search" placeholder="بحث بالاسم أو الجوال..." style="max-width:320px">
+        <div class="row"><button class="btn sm" id="xlsx">⬇ تصدير Excel</button><button class="btn sm gold" id="zipCerts">⬇ تحميل كل الشهادات PDF</button></div>
+      </div>
+      <p class="muted" id="pCount"></p>
+      <div class="tbl-wrap"><table><thead><tr><th>#</th><th>الاسم</th><th>الجوال</th><th>البريد</th><th>الجهة</th><th>الاختبار</th><th>التاريخ</th><th></th></tr></thead><tbody id="pList"></tbody></table></div>
+    </div>
+
+    <div id="tab-report" class="hidden">
+      <div class="report-head"><h2 id="rTitle"></h2><p id="rSub"></p></div>
+      <div class="row noprint" style="justify-content:flex-end;margin-bottom:8px"><button class="btn gold" onclick="print()">🖨 تصدير التقرير PDF / طباعة</button><button class="btn" id="xlsxReport">⬇ تقرير Excel</button></div>
+      <div class="card"><h2>المؤشرات الرئيسية</h2><div class="kpis" id="kpis"></div></div>
+      <div class="card"><h2>متوسط التقييم حسب المحور</h2><canvas id="chGroups" height="90"></canvas></div>
+      <div class="card"><h2>توزيع التقييمات لكل سؤال</h2>
+        <div class="legend" id="legend"></div>
+        <div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>السؤال</th><th>التوزيع</th><th>المتوسط /5</th><th>نسبة الرضا</th></tr></thead><tbody id="qDist"></tbody></table></div>
+      </div>
+      <div class="card"><h2>نسبة الرضا العام عن البرنامج</h2><div style="max-width:380px;margin:auto"><canvas id="chPie"></canvas></div></div>
+      <div class="card"><h2>ملاحظات واقتراحات المشاركين (<span id="nCount">0</span>)</h2><div id="notes"></div></div>
+    </div>
+
+    <div id="tab-edit" class="card hidden"></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="common.js"></script>
+<script>
+const COLORS = { 'ممتاز': '#2e7d32', 'جيد جدا': '#7cb342', 'جيد': '#fbc02d', 'مقبول': '#fb8c00', 'ضعيف': '#c62828' };
+const DEFAULT_EVAL = [
+  ['وضوح شرح المدرب','المدرب'],['تمكن المدرب من المادة العلمية','المدرب'],['تفاعل المدرب مع المشاركين','المدرب'],['أسلوب المدرب في عرض المعلومات','المدرب'],
+  ['وضوح أهداف الدورة','المحتوى'],['مناسبة المحتوى لمستوى المتدربين','المحتوى'],['قابلية تطبيق المحتوى في الواقع','المحتوى'],
+  ['مدى رضاك عن البرنامج بشكل عام','الرضا العام'],['مدى رضاك عن المدرب بشكل عام','الرضا العام'],['مدى رضاك عن المنصة التي استخدمت في عرض هذه الدورة وشرحها','الرضا العام'],['مدى رضاك عن تنسيق الدورة بشكل عام','الرضا العام'],
+].map(([text, group], i) => ({ id: 'q' + (i + 1), text, group }));
+
+let courses = [], cur = null, people = [], charts = {};
+
+// ===== المصادقة =====
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
+  $('#who').textContent = session.user.email;
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  loadCourses();
+}
+$('#lBtn').onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  if (error) return $('#lErr').textContent = 'بيانات الدخول غير صحيحة';
+  boot();
+};
+$('#lPass').onkeydown = e => e.key === 'Enter' && $('#lBtn').click();
+$('#btnOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#btnPass').onclick = async () => {
+  const p = prompt('اكتب كلمة المرور الجديدة (8 أحرف على الأقل):');
+  if (!p) return; if (p.length < 8) return alert('قصيرة جداً');
+  const { error } = await sb.auth.updateUser({ password: p });
+  alert(error ? 'حدث خطأ: ' + error.message : 'تم تغيير كلمة المرور');
+};
+
+// ===== الدورات =====
+async function loadCourses() {
+  const [{ data: cs, error }, { data: counts }] = await Promise.all([
+    sb.from('courses').select('*').order('course_date', { ascending: false }),
+    sb.from('responses').select('course_id'),
+  ]);
+  if (error || !cs) return alert('ليس لديك صلاحية الوصول.');
+  const cnt = {}; (counts || []).forEach(r => cnt[r.course_id] = (cnt[r.course_id] || 0) + 1);
+  courses = cs.map(c => ({ ...c, count: cnt[c.id] || 0 }));
+  $('#cList').innerHTML = courses.map(c => `<tr>
+    <td><b>${esc(c.title)}</b><div class="muted">${esc(c.audience || '')}</div></td><td>${esc(c.trainer)}</td><td>${c.course_date || ''}</td>
+    <td><b>${c.count}</b></td><td>${c.active ? '<span class="ok">مفتوح</span>' : '<span class="err">مغلق</span>'}</td>
+    <td>${c.quiz_enabled ? '✅ مفعل' : '—'}</td>
+    <td><button class="btn sm" onclick="openCourse('${c.id}')">فتح</button></td></tr>`).join('');
+}
+
+async function openCourse(id, tab = 'people') {
+  cur = courses.find(c => c.id === id);
+  $('#detail').classList.remove('hidden');
+  $('#dTitle').textContent = cur.title;
+  $('#dLink').value = courseUrl(cur.slug);
+  const { data } = await sb.from('responses').select('*').eq('course_id', id).order('created_at');
+  people = data || [];
+  renderPeople(); setTab(tab);
+  $('#detail').scrollIntoView({ behavior: 'smooth' });
+}
+$('#copyLink').onclick = () => { navigator.clipboard.writeText($('#dLink').value); $('#copyLink').textContent = 'تم النسخ ✓'; setTimeout(() => $('#copyLink').textContent = 'نسخ الرابط', 1500); };
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+function setTab(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['people', 'report', 'edit'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t));
+  $('#coursesCard').classList.toggle('hidden', false);
+  if (t === 'report') renderReport();
+  if (t === 'edit') renderEdit(cur);
+}
+
+// ===== المشاركون =====
+function renderPeople() {
+  const q = $('#search').value.trim();
+  const list = people.filter(p => !q || p.full_name.includes(q) || p.phone.includes(q));
+  $('#pCount').textContent = `العدد: ${people.length} مشارك` + (q ? ` — نتائج البحث: ${list.length}` : '');
+  $('#pList').innerHTML = list.map(p => `<tr><td>${p.cert_no}</td><td><b>${esc(p.full_name)}</b></td><td dir="ltr">${esc(p.phone)}</td>
+    <td>${esc(p.email)}</td><td>${esc(p.org)}</td><td>${p.quiz_total ? `${p.quiz_score}/${p.quiz_total}` : '—'}</td>
+    <td>${new Date(p.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td>
+    <td class="row" style="flex-wrap:nowrap"><button class="btn sm" onclick="certOf('${p.id}')">الشهادة</button>
+    <button class="btn sm light" onclick="viewAns('${p.id}')">التقييم</button>
+    <button class="btn sm light" onclick="editName('${p.id}')">تعديل الاسم</button>
+    <button class="btn sm danger" onclick="delResp('${p.id}')">حذف</button></td></tr>`).join('');
+}
+$('#search').oninput = renderPeople;
+
+const certData = p => ({ id: p.id, name: p.full_name, title: cur.title, trainer: cur.trainer, duration: cur.duration, course_date: cur.course_date, issued: p.created_at });
+async function certOf(id) { const p = people.find(x => x.id === id); downloadPDF(await renderCertificate(certData(p)), p.full_name); }
+function viewAns(id) {
+  const p = people.find(x => x.id === id);
+  alert(`${p.full_name}\n\n` + (cur.eval_questions || []).map(q => `• ${q.text}: ${p.answers[q.id] || '-'}`).join('\n') + (p.notes ? `\n\nملاحظات: ${p.notes}` : ''));
+}
+async function editName(id) {
+  const p = people.find(x => x.id === id);
+  const n = prompt('الاسم الصحيح:', p.full_name); if (!n || n === p.full_name) return;
+  const { error } = await sb.from('responses').update({ full_name: n.trim() }).eq('id', id);
+  if (error) return alert(error.message); p.full_name = n.trim(); renderPeople();
+}
+async function delResp(id) {
+  if (!confirm('حذف هذا التقييم وشهادته نهائياً؟')) return;
+  await sb.from('responses').delete().eq('id', id);
+  people = people.filter(p => p.id !== id); renderPeople(); loadCourses();
+}
+
+$('#zipCerts').onclick = async () => {
+  if (!people.length) return;
+  const btn = $('#zipCerts'); btn.disabled = true;
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  for (let i = 0; i < people.length; i++) {
+    btn.textContent = `جاري التجهيز ${i + 1}/${people.length}`;
+    const cv = await renderCertificate(certData(people[i]));
+    if (i) pdf.addPage();
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.75), 'JPEG', 0, 0, 297, 210);
+  }
+  pdf.save(`شهادات - ${cur.title}.pdf`);
+  btn.disabled = false; btn.textContent = '⬇ تحميل كل الشهادات PDF';
+};
+
+$('#xlsx').onclick = () => {
+  const rows = people.map(p => {
+    const r = { 'رقم الشهادة': p.cert_no, 'الاسم': p.full_name, 'الجوال': p.phone, 'البريد': p.email, 'الجهة': p.org };
+    (cur.eval_questions || []).forEach(q => r[q.text] = p.answers[q.id] || '');
+    r['الملاحظات'] = p.notes;
+    if (cur.quiz_enabled) r['درجة الاختبار'] = p.quiz_total ? `${p.quiz_score}/${p.quiz_total}` : '';
+    r['التاريخ'] = new Date(p.created_at).toLocaleString('en-GB');
+    r['رابط الشهادة'] = verifyUrl(p.id);
+    return r;
+  });
+  const wb = XLSX.utils.book_new(); const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!views'] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, ws, 'المشاركون');
+  XLSX.writeFile(wb, `مشاركون - ${cur.title}.xlsx`);
+};
+
+// ===== التقرير =====
+function stats() {
+  const qs = cur.eval_questions || [];
+  const per = qs.map(q => {
+    const d = Object.fromEntries(RATING_OPTIONS.map(o => [o, 0])); let sum = 0, n = 0;
+    people.forEach(p => { const v = p.answers?.[q.id]; if (v in d) { d[v]++; sum += RATING_SCORE[v]; n++; } });
+    return { ...q, d, n, avg: n ? sum / n : 0, sat: n ? (d['ممتاز'] + d['جيد جدا']) / n * 100 : 0 };
+  });
+  const groups = {};
+  per.forEach(q => { const g = q.group || 'عام'; (groups[g] ||= []).push(q.avg); });
+  const gAvg = Object.entries(groups).map(([g, a]) => [g, a.reduce((x, y) => x + y, 0) / a.length]);
+  const all = per.filter(q => q.n); const overall = all.length ? all.reduce((s, q) => s + q.avg, 0) / all.length : 0;
+  const allSat = all.length ? all.reduce((s, q) => s + q.sat, 0) / all.length : 0;
+  const qz = people.filter(p => p.quiz_total);
+  const quizAvg = qz.length ? qz.reduce((s, p) => s + p.quiz_score / p.quiz_total, 0) / qz.length * 100 : null;
+  return { per, gAvg, overall, allSat, quizAvg };
+}
+
+function renderReport() {
+  const s = stats();
+  $('#rTitle').textContent = `تقرير تقييم برنامج: ${cur.title}`;
+  $('#rSub').textContent = `${cur.trainer} • ${cur.course_date || ''} • عدد المقيّمين: ${people.length} • تاريخ التقرير: ${fmtDate()}`;
+  const k = [[people.length, 'عدد المقيّمين'], [s.overall.toFixed(2) + ' من 5', 'المتوسط العام'], [(s.overall / 5 * 100).toFixed(0) + '%', 'النسبة المئوية للتقييم'],
+    [s.allSat.toFixed(0) + '%', 'نسبة الرضا (ممتاز + جيد جدا)'], ...s.gAvg.map(([g, a]) => [(a / 5 * 100).toFixed(0) + '%', 'محور ' + g])];
+  if (s.quizAvg !== null) k.push([s.quizAvg.toFixed(0) + '%', 'متوسط درجات الاختبار']);
+  $('#kpis').innerHTML = k.map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#legend').innerHTML = RATING_OPTIONS.map(o => `<span><i style="background:${COLORS[o]}"></i>${o}</span>`).join('');
+  $('#qDist').innerHTML = s.per.map(q => `<tr><td>${esc(q.text)}</td><td><div class="bar">${RATING_OPTIONS.map(o => {
+    const pc = q.n ? q.d[o] / q.n * 100 : 0; return pc ? `<i style="width:${pc}%;background:${COLORS[o]}" title="${o}: ${q.d[o]}">${pc >= 8 ? pc.toFixed(0) + '%' : ''}</i>` : '';
+  }).join('')}</div></td><td><b>${q.avg.toFixed(2)}</b></td><td>${q.sat.toFixed(0)}%</td></tr>`).join('');
+
+  Object.values(charts).forEach(c => c.destroy());
+  Chart.defaults.font.family = 'Cairo';
+  charts.g = new Chart($('#chGroups'), { type: 'bar', data: { labels: s.gAvg.map(x => x[0]), datasets: [{ label: 'المتوسط من 5', data: s.gAvg.map(x => +x[1].toFixed(2)), backgroundColor: ['#4a6b12', '#c9a24a', '#7a3e1d', '#6b8e23', '#999'] }] },
+    options: { indexAxis: 'y', scales: { x: { min: 0, max: 5 } }, plugins: { legend: { display: false } }, animation: false } });
+  const ov = s.per.find(q => q.id === 'q8') || s.per[0];
+  if (ov) charts.p = new Chart($('#chPie'), { type: 'doughnut', data: { labels: RATING_OPTIONS, datasets: [{ data: RATING_OPTIONS.map(o => ov.d[o]), backgroundColor: RATING_OPTIONS.map(o => COLORS[o]) }] }, options: { animation: false } });
+  const notes = people.filter(p => p.notes);
+  $('#nCount').textContent = notes.length;
+  $('#notes').innerHTML = notes.map(p => `<div class="note">${esc(p.notes)}</div>`).join('') || '<p class="muted">لا توجد ملاحظات.</p>';
+}
+
+$('#xlsxReport').onclick = () => {
+  const s = stats(); const wb = XLSX.utils.book_new();
+  const summary = [['البرنامج', cur.title], ['المدرب', cur.trainer], ['التاريخ', cur.course_date], ['عدد المقيمين', people.length],
+    ['المتوسط العام /5', +s.overall.toFixed(2)], ['نسبة الرضا %', +s.allSat.toFixed(1)], ...s.gAvg.map(([g, a]) => ['محور ' + g + ' /5', +a.toFixed(2)])];
+  if (s.quizAvg !== null) summary.push(['متوسط الاختبار %', +s.quizAvg.toFixed(1)]);
+  const ws1 = XLSX.utils.aoa_to_sheet(summary); ws1['!views'] = [{ RTL: true }];
+  const ws2 = XLSX.utils.json_to_sheet(s.per.map(q => ({ 'السؤال': q.text, 'المحور': q.group, ...q.d, 'المتوسط /5': +q.avg.toFixed(2), 'نسبة الرضا %': +q.sat.toFixed(1) }))); ws2['!views'] = [{ RTL: true }];
+  const ws3 = XLSX.utils.aoa_to_sheet([['الملاحظات'], ...people.filter(p => p.notes).map(p => [p.notes])]); ws3['!views'] = [{ RTL: true }];
+  XLSX.utils.book_append_sheet(wb, ws1, 'الملخص'); XLSX.utils.book_append_sheet(wb, ws2, 'تفاصيل الأسئلة'); XLSX.utils.book_append_sheet(wb, ws3, 'الملاحظات');
+  XLSX.writeFile(wb, `تقرير - ${cur.title}.xlsx`);
+};
+
+// ===== إنشاء / تعديل الدورة =====
+$('#btnNew').onclick = () => {
+  cur = null; $('#detail').classList.remove('hidden'); $('#dTitle').textContent = 'دورة جديدة'; $('#dLink').value = '';
+  ['people', 'report'].forEach(x => $('#tab-' + x).classList.add('hidden'));
+  $('#tab-edit').classList.remove('hidden');
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'edit'));
+  renderEdit(null); $('#detail').scrollIntoView({ behavior: 'smooth' });
+};
+
+let quizDraft = [], evalDraft = [];
+async function renderEdit(c) {
+  evalDraft = JSON.parse(JSON.stringify(c?.eval_questions?.length ? c.eval_questions : DEFAULT_EVAL));
+  quizDraft = [];
+  if (c) { const { data } = await sb.from('quiz_questions').select('*').eq('course_id', c.id).order('ord'); quizDraft = data || []; }
+  $('#tab-edit').innerHTML = `
+    <h2>بيانات الدورة (تظهر في الشهادة)</h2>
+    <div class="grid2">
+      <div><label class="req">اسم البرنامج</label><input id="eTitle" value="${esc(c?.title)}"></div>
+      <div><label class="req">اسم الرابط (حروف إنجليزية بدون مسافات)</label><input id="eSlug" dir="ltr" value="${esc(c?.slug)}" placeholder="ai-course-2027"></div>
+      <div><label>من تقديم (المدرب)</label><input id="eTrainer" value="${esc(c?.trainer ?? 'الأستاذ / ')}"></div>
+      <div><label>مدة البرنامج</label><input id="eDur" value="${esc(c?.duration ?? 'ساعتين')}"></div>
+      <div><label>تاريخ الدورة (يظهر في الشهادة)</label><input id="eDate" type="date" value="${c?.course_date || ''}"></div>
+      <div><label>الفئة المستهدفة</label><input id="eAud" value="${esc(c?.audience)}"></div>
+    </div>
+    <label class="row" style="font-weight:700"><input type="checkbox" id="eActive" style="width:auto" ${!c || c.active ? 'checked' : ''}> التقييم مفتوح (إلغاء التحديد يغلق الرابط)</label>
+
+    <h2 style="margin-top:24px">الاختبار</h2>
+    <label class="row" style="font-weight:700"><input type="checkbox" id="eQuiz" style="width:auto" ${c?.quiz_enabled ? 'checked' : ''}> تفعيل الاختبار (إجباري قبل الحصول على الشهادة)</label>
+    <label>درجة النجاح %</label><input id="ePass" type="number" min="0" max="100" value="${c?.quiz_pass_percent ?? 60}" style="max-width:120px">
+    <div id="quizEd"></div>
+    <button class="btn sm light" id="addQ">＋ إضافة سؤال اختبار</button>
+    <button class="btn sm light" id="addTF">＋ سؤال صح/خطأ</button>
+
+    <h2 style="margin-top:24px">أسئلة التقييم (ممتاز ← ضعيف)</h2>
+    <div id="evalEd"></div>
+    <button class="btn sm light" id="addE">＋ إضافة سؤال تقييم</button>
+
+    <div id="eErr" class="err"></div>
+    <div class="row" style="margin-top:20px"><button class="btn" id="saveC">💾 حفظ</button>
+    ${c ? `<button class="btn danger" id="delC">حذف الدورة</button>` : ''}</div>`;
+  drawQuiz(); drawEval();
+  $('#addQ').onclick = () => { syncDrafts(); quizDraft.push({ text: '', options: ['', '', '', ''], correct: 0 }); drawQuiz(); };
+  $('#addTF').onclick = () => { syncDrafts(); quizDraft.push({ text: '', options: ['صح', 'خطأ'], correct: 0 }); drawQuiz(); };
+  $('#addE').onclick = () => { syncDrafts(); evalDraft.push({ id: 'q' + Date.now(), text: '', group: 'عام' }); drawEval(); };
+  $('#saveC').onclick = saveCourse;
+  if (c) $('#delC').onclick = async () => {
+    if (prompt(`سيتم حذف الدورة وكل تقييماتها وشهاداتها. للتأكيد اكتب: حذف`) !== 'حذف') return;
+    await sb.from('courses').delete().eq('id', c.id); $('#detail').classList.add('hidden'); loadCourses();
+  };
+}
+function drawQuiz() {
+  $('#quizEd').innerHTML = quizDraft.map((q, i) => `<div class="qedit" data-i="${i}">
+    <div class="row"><b>${i + 1}.</b><input class="qt" value="${esc(q.text)}" placeholder="نص السؤال" style="flex:1"><button class="btn sm danger" onclick="syncDrafts();quizDraft.splice(${i},1);drawQuiz()">✕</button></div>
+    <div class="muted" style="margin-top:6px">الخيارات — اختر الإجابة الصحيحة بالدائرة:</div>
+    ${q.options.map((o, j) => `<div class="row" style="margin-top:4px"><input type="radio" name="corr${i}" value="${j}" style="width:auto" ${q.correct === j ? 'checked' : ''}><input class="qo" value="${esc(o)}" placeholder="خيار ${j + 1}" style="flex:1"></div>`).join('')}
+  </div>`).join('') || '<p class="muted">لا توجد أسئلة اختبار.</p>';
+}
+function drawEval() {
+  $('#evalEd').innerHTML = evalDraft.map((q, i) => `<div class="row qedit ev" data-i="${i}"><input class="et" value="${esc(q.text)}" placeholder="نص السؤال" style="flex:3">
+    <input class="eg" value="${esc(q.group || '')}" placeholder="المحور" style="flex:1"><button class="btn sm danger" onclick="syncDrafts();evalDraft.splice(${i},1);drawEval()">✕</button></div>`).join('');
+}
+function syncDrafts() {
+  document.querySelectorAll('#quizEd .qedit').forEach((el, i) => {
+    quizDraft[i].text = $('.qt', el).value.trim();
+    quizDraft[i].options = [...el.querySelectorAll('.qo')].map(x => x.value.trim());
+    const r = el.querySelector(`input[name="corr${i}"]:checked`); quizDraft[i].correct = r ? +r.value : 0;
+  });
+  document.querySelectorAll('#evalEd .ev').forEach((el, i) => { evalDraft[i].text = $('.et', el).value.trim(); evalDraft[i].group = $('.eg', el).value.trim(); });
+}
+async function saveCourse() {
+  syncDrafts();
+  const rec = {
+    title: $('#eTitle').value.trim(), slug: $('#eSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
+    trainer: $('#eTrainer').value.trim(), duration: $('#eDur').value.trim(), course_date: $('#eDate').value || null,
+    audience: $('#eAud').value.trim(), active: $('#eActive').checked, quiz_enabled: $('#eQuiz').checked,
+    quiz_pass_percent: +$('#ePass').value || 0, eval_questions: evalDraft.filter(q => q.text),
+  };
+  if (!rec.title || !rec.slug) return $('#eErr').textContent = 'اسم البرنامج واسم الرابط مطلوبان';
+  const quizClean = quizDraft.map(q => ({ ...q, options: q.options.filter(Boolean) })).filter(q => q.text && q.options.length >= 2);
+  if (rec.quiz_enabled && !quizClean.length) return $('#eErr').textContent = 'فعّلت الاختبار بدون أسئلة';
+  const editing = cur;
+  const res = editing ? await sb.from('courses').update(rec).eq('id', editing.id).select().single() : await sb.from('courses').insert(rec).select().single();
+  if (res.error) return $('#eErr').textContent = res.error.code === '23505' ? 'اسم الرابط مستخدم من قبل' : res.error.message;
+  const id = res.data.id;
+  await sb.from('quiz_questions').delete().eq('course_id', id);
+  if (quizClean.length) await sb.from('quiz_questions').insert(quizClean.map((q, i) => ({ course_id: id, ord: i, text: q.text, options: q.options, correct: Math.min(q.correct, q.options.length - 1) })));
+  await loadCourses();
+  openCourse(id, 'people');
+  alert('تم الحفظ ✓\nرابط الدورة: ' + courseUrl(res.data.slug));
+}
+
+boot();
+</script>
+</body>
+</html>
