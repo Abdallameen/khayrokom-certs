@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تقييم الدورة واستلام الشهادة | خيركم</title>
+<title>تقييم الدورة واستلام الشهادة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -21,9 +21,9 @@
     <input id="fName" autocomplete="name" maxlength="80">
     <div class="grid2">
       <div><label class="req">رقم الجوال</label><input id="fPhone" type="tel" inputmode="numeric" placeholder="05xxxxxxxx" maxlength="15"></div>
-      <div><label>البريد الإلكتروني</label><input id="fEmail" type="email" maxlength="120"></div>
+      <div><label>البريد الإلكتروني <span class="muted">(اختياري)</span></label><input id="fEmail" type="email" maxlength="120"></div>
     </div>
-    <label>جهة العمل / الحلقة / المدرسة</label><input id="fOrg" maxlength="150">
+    <label>جهة العمل <span class="muted">(اختياري)</span></label><input id="fOrg" maxlength="150">
     <div id="e1" class="err"></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="b1">التالي ←</button></div>
     <p class="muted" style="margin-top:18px">سبق أن قيّمت هذه الدورة؟ <a href="#" id="lnkFind">استرجع شهادتك من هنا</a></p>
@@ -70,16 +70,16 @@
     </div>
     <div class="card">
       <h2>تابع رحلتك التعليمية معنا 🌱</h2>
-      <p>يمكنكم متابعة دوراتنا والتسجيل فيها عبر <b>منصة أكاديمية خيركم</b>:</p>
+      <p>يمكنكم متابعة دوراتنا والتسجيل فيها عبر <b>منصة الأكاديمية</b>:</p>
       <div class="links">
-        <a href="https://academy.qj.edu.sa/" target="_blank">🎓 منصة أكاديمية خيركم للتدريب</a>
+        <a href="https://academy.qj.edu.sa/" target="_blank">🎓 منصة الأكاديمية للتدريب</a>
         <a href="https://abdallameen.github.io/Courses_khayrokom/tutorials.html" target="_blank">📘 شرح المنصة وطريقة التسجيل فيها</a>
         <a href="https://abdallameen.github.io/Courses_khayrokom/index.html" target="_blank">📅 دوراتنا القادمة</a>
       </div>
     </div>
   </section>
 </main>
-<footer>جمعية خيركم لتعليم القرآن الكريم وتحفيظه</footer>
+
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>

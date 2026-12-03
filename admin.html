@@ -1,8 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لوحة التحكم | شهادات خيركم</title>
+<title>لوحة التحكم</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -31,14 +31,14 @@
 </style>
 </head>
 <body>
-<header class="top"><h1>لوحة تحكم التقييمات والشهادات</h1><p>جمعية خيركم لتعليم القرآن الكريم وتحفيظه</p></header>
+<header class="top"><h1>لوحة تحكم التقييمات والشهادات</h1><p>منصة التقييم والشهادات</p></header>
 <main class="wrap wide">
 
 <!-- تسجيل الدخول -->
 <section id="login" class="card hidden" style="max-width:420px;margin:30px auto">
   <h2>تسجيل الدخول</h2>
-  <label>البريد الإلكتروني</label><input id="lEmail" type="email">
-  <label>كلمة المرور</label><input id="lPass" type="password">
+  <label>البريد الإلكتروني</label><input id="lEmail" type="email" dir="ltr" autocomplete="username">
+  <label>كلمة المرور</label><div class="row" style="flex-wrap:nowrap"><input id="lPass" type="password" dir="ltr" autocomplete="current-password" style="flex:1"><button type="button" class="btn light sm" id="togglePass">إظهار</button></div><p class="muted">لو الكتابة مش ظاهرة، حوّل لوحة المفاتيح للإنجليزي (Alt + Shift) أو اضغط إظهار.</p>
   <div id="lErr" class="err"></div>
   <button class="btn" id="lBtn" style="margin-top:14px;width:100%">دخول</button>
 </section>
@@ -121,6 +121,7 @@ $('#lBtn').onclick = async () => {
   if (error) return $('#lErr').textContent = 'بيانات الدخول غير صحيحة';
   boot();
 };
+$('#togglePass').onclick = () => { const p = $('#lPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#togglePass').textContent = p.type === 'password' ? 'إظهار' : 'إخفاء'; p.focus(); };
 $('#lPass').onkeydown = e => e.key === 'Enter' && $('#lBtn').click();
 $('#btnOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('#btnPass').onclick = async () => {
