@@ -17,13 +17,7 @@
   <section id="s1" class="card hidden">
     <h2>١. بياناتك</h2>
     <p class="muted">اكتب اسمك بدقة كما تريده أن يظهر في الشهادة.</p>
-    <label class="req">الاسم الرباعي (كما سيظهر في الشهادة)</label>
-    <input id="fName" autocomplete="name" maxlength="80">
-    <div class="grid2">
-      <div><label class="req">رقم الجوال</label><input id="fPhone" type="tel" inputmode="numeric" placeholder="05xxxxxxxx" maxlength="15"></div>
-      <div><label>البريد الإلكتروني <span class="muted">(اختياري)</span></label><input id="fEmail" type="email" maxlength="120"></div>
-    </div>
-    <label>جهة العمل <span class="muted">(اختياري)</span></label><input id="fOrg" maxlength="150">
+    <div id="fieldsBox"></div>
     <div id="e1" class="err"></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="b1">التالي ←</button></div>
     <p class="muted" style="margin-top:18px">سبق أن قيّمت هذه الدورة؟ <a href="#" id="lnkFind">استرجع شهادتك من هنا</a></p>
@@ -97,6 +91,14 @@ function show(id) {
   scrollTo({top: 0, behavior: 'smooth'});
 }
 
+const DEFAULT_FIELDS = [
+  { id: 'full_name', label: 'الاسم الرباعي (كما سيظهر في الشهادة)', type: 'text', enabled: true, required: true, locked: true },
+  { id: 'phone', label: 'رقم الجوال', type: 'tel', enabled: true, required: true, locked: true },
+  { id: 'email', label: 'البريد الإلكتروني', type: 'email', enabled: true, required: false },
+  { id: 'org', label: 'جهة العمل', type: 'text', enabled: true, required: false },
+];
+let activeFields = [];
+
 async function init() {
   if (!slug) return show('closed');
   const { data } = await sb.from('courses').select('*').eq('slug', slug).maybeSingle();
@@ -105,6 +107,16 @@ async function init() {
   $('#cTitle').textContent = course.title;
   $('#cSub').textContent = `${course.trainer ? course.trainer + ' • ' : ''}تقييم الدورة واستلام شهادة الحضور`;
   document.title = course.title + ' | تقييم وشهادة';
+  activeFields = (course.form_fields && course.form_fields.length ? course.form_fields : DEFAULT_FIELDS).filter(f => f.enabled !== false);
+  $('#fieldsBox').innerHTML = activeFields.map(f => {
+    const lbl = `<label class="${f.required ? 'req' : ''}">${esc(f.label)}${f.required ? '' : ' <span class="muted">(اختياري)</span>'}</label>`;
+    if (f.type === 'select' && f.options?.length) {
+      return lbl + `<select id="ff_${esc(f.id)}"><option value="">— اختر —</option>${f.options.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
+    }
+    const tp = f.type === 'tel' ? 'tel" inputmode="numeric" placeholder="05xxxxxxxx" maxlength="15' :
+      f.type === 'email' ? 'email" maxlength="120' : f.type === 'number' ? 'number' : 'text" maxlength="150';
+    return lbl + `<input id="ff_${esc(f.id)}" type="${tp}">`;
+  }).join('');
   if (course.quiz_enabled) {
     const r = await sb.rpc('get_quiz', { p_slug: slug });
     quiz = r.data || [];
@@ -123,14 +135,24 @@ async function init() {
 }
 
 const phoneOk = p => p.replace(/\D/g, '').length >= 8;
+const fieldVal = id => ($('#ff_' + id)?.value || '').trim();
 
 $('#b1').onclick = () => {
-  const n = $('#fName').value.trim().replace(/\s+/g, ' ');
-  $('#fName').value = n;
-  if (n.split(' ').length < 3) return $('#e1').textContent = 'فضلاً اكتب الاسم ثلاثياً على الأقل.';
-  if (!phoneOk($('#fPhone').value)) return $('#e1').textContent = 'فضلاً اكتب رقم جوال صحيح.';
-  const em = $('#fEmail').value.trim();
-  if (em && !/^\S+@\S+\.\S+$/.test(em)) return $('#e1').textContent = 'البريد الإلكتروني غير صحيح.';
+  for (const f of activeFields) {
+    let v = fieldVal(f.id);
+    if (f.id === 'full_name') {
+      v = v.replace(/\s+/g, ' ');
+      $('#ff_full_name').value = v;
+      if (v.split(' ').length < 3) return $('#e1').textContent = 'فضلاً اكتب الاسم ثلاثياً على الأقل.';
+    } else if (f.id === 'phone') {
+      if (!phoneOk(v)) return $('#e1').textContent = 'فضلاً اكتب رقم جوال صحيح.';
+    } else if (f.type === 'email') {
+      if (f.required && !v) return $('#e1').textContent = `فضلاً أدخل ${f.label}.`;
+      if (v && !/^\S+@\S+\.\S+$/.test(v)) return $('#e1').textContent = 'البريد الإلكتروني غير صحيح.';
+    } else if (f.required && !v) {
+      return $('#e1').textContent = `فضلاً أدخل ${f.label}.`;
+    }
+  }
   $('#e1').textContent = '';
   show('s2');
 };
@@ -169,10 +191,12 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show('s'
 async function submit(btn, errEl, qa = {}) {
   btn.disabled = true; const t = btn.textContent; btn.innerHTML = '<span class="spinner"></span> جاري الإرسال';
   try {
+    const extra = {};
+    activeFields.forEach(f => { if (!['full_name','phone','email','org'].includes(f.id)) extra[f.id] = fieldVal(f.id); });
     const { data, error } = await sb.rpc('submit_response', {
-      p_slug: slug, p_name: $('#fName').value.trim(), p_phone: $('#fPhone').value,
-      p_email: $('#fEmail').value.trim(), p_org: $('#fOrg').value.trim(),
-      p_answers: collectEval(), p_notes: $('#fNotes').value.trim(), p_quiz: qa,
+      p_slug: slug, p_name: fieldVal('full_name'), p_phone: fieldVal('phone'),
+      p_email: fieldVal('email'), p_org: fieldVal('org'),
+      p_answers: collectEval(), p_notes: $('#fNotes').value.trim(), p_quiz: qa, p_extra: extra,
     });
     if (error) throw error;
     if (!data.ok) {

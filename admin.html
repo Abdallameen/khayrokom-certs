@@ -38,7 +38,7 @@
 <section id="login" class="card hidden" style="max-width:420px;margin:30px auto">
   <h2>تسجيل الدخول</h2>
   <label>البريد الإلكتروني</label><input id="lEmail" type="email" dir="ltr" autocomplete="username">
-  <label>كلمة المرور</label><div class="row" style="flex-wrap:nowrap"><input id="lPass" type="password" dir="ltr" autocomplete="current-password" style="flex:1"><button type="button" class="btn light sm" id="togglePass">إظهار</button></div><p class="muted">لو الكتابة مش ظاهرة، حوّل لوحة المفاتيح للإنجليزي (Alt + Shift) أو اضغط إظهار.</p>
+  <label>كلمة المرور</label><div class="row" style="flex-wrap:nowrap"><input id="lPass" type="password" dir="ltr" autocomplete="current-password" style="flex:1"><button type="button" class="btn light sm" id="togglePass">إظهار</button></div>
   <div id="lErr" class="err"></div>
   <button class="btn" id="lBtn" style="margin-top:14px;width:100%">دخول</button>
 </section>
@@ -122,7 +122,7 @@ $('#lBtn').onclick = async () => {
   boot();
 };
 $('#togglePass').onclick = () => { const p = $('#lPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#togglePass').textContent = p.type === 'password' ? 'إظهار' : 'إخفاء'; p.focus(); };
-$('#lPass').onkeydown = e => e.key === 'Enter' && $('#lBtn').click();
+$('#lPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lBtn').click(); });
 $('#btnOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 $('#btnPass').onclick = async () => {
   const p = prompt('اكتب كلمة المرور الجديدة (8 أحرف على الأقل):');
@@ -187,7 +187,9 @@ const certData = p => ({ id: p.id, name: p.full_name, title: cur.title, trainer:
 async function certOf(id) { const p = people.find(x => x.id === id); downloadPDF(await renderCertificate(certData(p)), p.full_name); }
 function viewAns(id) {
   const p = people.find(x => x.id === id);
-  alert(`${p.full_name}\n\n` + (cur.eval_questions || []).map(q => `• ${q.text}: ${p.answers[q.id] || '-'}`).join('\n') + (p.notes ? `\n\nملاحظات: ${p.notes}` : ''));
+  const extraFields = (cur.form_fields || []).filter(f => !['full_name','phone','email','org'].includes(f.id) && p.extra?.[f.id]);
+  const extraTxt = extraFields.length ? extraFields.map(f => `• ${f.label}: ${p.extra[f.id]}`).join('\n') + '\n\n' : '';
+  alert(`${p.full_name}\n\n` + extraTxt + (cur.eval_questions || []).map(q => `• ${q.text}: ${p.answers[q.id] || '-'}`).join('\n') + (p.notes ? `\n\nملاحظات: ${p.notes}` : ''));
 }
 async function editName(id) {
   const p = people.find(x => x.id === id);
@@ -217,8 +219,10 @@ $('#zipCerts').onclick = async () => {
 };
 
 $('#xlsx').onclick = () => {
+  const extraFs = (cur.form_fields || []).filter(f => !['full_name','phone','email','org'].includes(f.id));
   const rows = people.map(p => {
     const r = { 'رقم الشهادة': p.cert_no, 'الاسم': p.full_name, 'الجوال': p.phone, 'البريد': p.email, 'الجهة': p.org };
+    extraFs.forEach(f => r[f.label] = p.extra?.[f.id] || '');
     (cur.eval_questions || []).forEach(q => r[q.text] = p.answers[q.id] || '');
     r['الملاحظات'] = p.notes;
     if (cur.quiz_enabled) r['درجة الاختبار'] = p.quiz_total ? `${p.quiz_score}/${p.quiz_total}` : '';
@@ -294,9 +298,16 @@ $('#btnNew').onclick = () => {
   renderEdit(null); $('#detail').scrollIntoView({ behavior: 'smooth' });
 };
 
-let quizDraft = [], evalDraft = [];
+const DEFAULT_FIELDS = [
+  { id: 'full_name', label: 'الاسم الرباعي (كما سيظهر في الشهادة)', type: 'text', enabled: true, required: true, locked: true },
+  { id: 'phone', label: 'رقم الجوال', type: 'tel', enabled: true, required: true, locked: true },
+  { id: 'email', label: 'البريد الإلكتروني', type: 'email', enabled: true, required: false },
+  { id: 'org', label: 'جهة العمل', type: 'text', enabled: true, required: false },
+];
+let quizDraft = [], evalDraft = [], fieldsDraft = [];
 async function renderEdit(c) {
   evalDraft = JSON.parse(JSON.stringify(c?.eval_questions?.length ? c.eval_questions : DEFAULT_EVAL));
+  fieldsDraft = JSON.parse(JSON.stringify(c?.form_fields?.length ? c.form_fields : DEFAULT_FIELDS));
   quizDraft = [];
   if (c) { const { data } = await sb.from('quiz_questions').select('*').eq('course_id', c.id).order('ord'); quizDraft = data || []; }
   $('#tab-edit').innerHTML = `
@@ -310,6 +321,11 @@ async function renderEdit(c) {
       <div><label>الفئة المستهدفة</label><input id="eAud" value="${esc(c?.audience)}"></div>
     </div>
     <label class="row" style="font-weight:700"><input type="checkbox" id="eActive" style="width:auto" ${!c || c.active ? 'checked' : ''}> التقييم مفتوح (إلغاء التحديد يغلق الرابط)</label>
+
+    <h2 style="margin-top:24px">نموذج تسجيل البيانات (الخطوة الأولى)</h2>
+    <p class="muted">اختر الحقول التي تظهر للمتدرب وحدد هل هي إجبارية أم اختيارية، ويمكنك إضافة حقول جديدة.</p>
+    <div id="fieldsEd"></div>
+    <button class="btn sm light" id="addF">＋ إضافة حقل بيانات</button>
 
     <h2 style="margin-top:24px">الاختبار</h2>
     <label class="row" style="font-weight:700"><input type="checkbox" id="eQuiz" style="width:auto" ${c?.quiz_enabled ? 'checked' : ''}> تفعيل الاختبار (إجباري قبل الحصول على الشهادة)</label>
@@ -325,7 +341,8 @@ async function renderEdit(c) {
     <div id="eErr" class="err"></div>
     <div class="row" style="margin-top:20px"><button class="btn" id="saveC">💾 حفظ</button>
     ${c ? `<button class="btn danger" id="delC">حذف الدورة</button>` : ''}</div>`;
-  drawQuiz(); drawEval();
+  drawFields(); drawQuiz(); drawEval();
+  $('#addF').onclick = () => { syncDrafts(); fieldsDraft.push({ id: 'f_' + Date.now(), label: '', type: 'text', enabled: true, required: false }); drawFields(); };
   $('#addQ').onclick = () => { syncDrafts(); quizDraft.push({ text: '', options: ['', '', '', ''], correct: 0 }); drawQuiz(); };
   $('#addTF').onclick = () => { syncDrafts(); quizDraft.push({ text: '', options: ['صح', 'خطأ'], correct: 0 }); drawQuiz(); };
   $('#addE').onclick = () => { syncDrafts(); evalDraft.push({ id: 'q' + Date.now(), text: '', group: 'عام' }); drawEval(); };
@@ -334,6 +351,24 @@ async function renderEdit(c) {
     if (prompt(`سيتم حذف الدورة وكل تقييماتها وشهاداتها. للتأكيد اكتب: حذف`) !== 'حذف') return;
     await sb.from('courses').delete().eq('id', c.id); $('#detail').classList.add('hidden'); loadCourses();
   };
+}
+function drawFields() {
+  $('#fieldsEd').innerHTML = fieldsDraft.map((f, i) => {
+    const isCore = ['full_name', 'phone', 'email', 'org'].includes(f.id);
+    return `<div class="qedit ff" data-i="${i}">
+      <div class="row">
+        <label class="row" style="margin:0;font-weight:600"><input type="checkbox" class="fEn" style="width:auto" ${f.enabled !== false ? 'checked' : ''} ${f.locked ? 'disabled' : ''}> إظهار</label>
+        <label class="row" style="margin:0;font-weight:600"><input type="checkbox" class="fReq" style="width:auto" ${f.required ? 'checked' : ''} ${f.locked ? 'disabled' : ''}> إجباري</label>
+        <input class="fLbl" value="${esc(f.label)}" placeholder="اسم الحقل (مثلاً: المكتب أو المدينة)" style="flex:2;min-width:180px">
+        ${isCore ? '' : `<select class="fType" style="width:auto" onchange="syncDrafts();drawFields()">
+          <option value="text" ${f.type === 'text' ? 'selected' : ''}>نص</option>
+          <option value="number" ${f.type === 'number' ? 'selected' : ''}>رقم</option>
+          <option value="select" ${f.type === 'select' ? 'selected' : ''}>قائمة اختيارات</option>
+        </select><button class="btn sm danger" onclick="syncDrafts();fieldsDraft.splice(${i},1);drawFields()">✕</button>`}
+      </div>
+      ${f.type === 'select' ? `<input class="fOpts" style="margin-top:6px" value="${esc((f.options || []).join('، '))}" placeholder="اكتب الاختيارات مفصولة بفاصلة، مثلاً: الشمال، الجنوب، الوسط">` : ''}
+    </div>`;
+  }).join('');
 }
 function drawQuiz() {
   $('#quizEd').innerHTML = quizDraft.map((q, i) => `<div class="qedit" data-i="${i}">
@@ -347,6 +382,13 @@ function drawEval() {
     <input class="eg" value="${esc(q.group || '')}" placeholder="المحور" style="flex:1"><button class="btn sm danger" onclick="syncDrafts();evalDraft.splice(${i},1);drawEval()">✕</button></div>`).join('');
 }
 function syncDrafts() {
+  document.querySelectorAll('#fieldsEd .ff').forEach((el, i) => {
+    const f = fieldsDraft[i];
+    if (!f.locked) { f.enabled = $('.fEn', el).checked; f.required = $('.fReq', el).checked; }
+    f.label = $('.fLbl', el).value.trim();
+    const tp = $('.fType', el); if (tp) f.type = tp.value;
+    const op = $('.fOpts', el); if (op) f.options = op.value.split(/[،,]/).map(s => s.trim()).filter(Boolean);
+  });
   document.querySelectorAll('#quizEd .qedit').forEach((el, i) => {
     quizDraft[i].text = $('.qt', el).value.trim();
     quizDraft[i].options = [...el.querySelectorAll('.qo')].map(x => x.value.trim());
@@ -361,6 +403,7 @@ async function saveCourse() {
     trainer: $('#eTrainer').value.trim(), duration: $('#eDur').value.trim(), course_date: $('#eDate').value || null,
     audience: $('#eAud').value.trim(), active: $('#eActive').checked, quiz_enabled: $('#eQuiz').checked,
     quiz_pass_percent: +$('#ePass').value || 0, eval_questions: evalDraft.filter(q => q.text),
+    form_fields: fieldsDraft.filter(f => f.locked || f.label),
   };
   if (!rec.title || !rec.slug) return $('#eErr').textContent = 'اسم البرنامج واسم الرابط مطلوبان';
   const quizClean = quizDraft.map(q => ({ ...q, options: q.options.filter(Boolean) })).filter(q => q.text && q.options.length >= 2);
