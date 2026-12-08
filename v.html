@@ -10,7 +10,13 @@
 <header class="top"><h1>التحقق من صحة الشهادة</h1><p>منصة التقييم والشهادات</p></header>
 <main class="wrap">
   <div class="card" id="box">جاري التحقق...</div>
-  <div class="card hidden" id="imgBox" style="text-align:center"><img id="img" class="cert-img"></div>
+  <div class="card hidden" id="imgBox" style="text-align:center">
+    <img id="img" class="cert-img">
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="btn" id="dlPdf">⬇ تحميل PDF</button>
+      <button class="btn gold" id="dlImg">⬇ تحميل صورة</button>
+    </div>
+  </div>
   <div class="card">
     <h2>تابع دوراتنا 🌱</h2>
     <div class="links">
@@ -22,6 +28,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="common.js"></script>
 <script>
 (async () => {
@@ -33,7 +40,9 @@
     <tr><th>المدرب</th><td>${esc(data.trainer)}</td></tr><tr><th>التاريخ</th><td>${fmtDate(data.course_date || data.issued)}</td></tr>
     <tr><th>رقم الشهادة</th><td>${data.cert_no}</td></tr></table>`;
   const cv = await renderCertificate(data);
-  $('#img').src = cv.toDataURL('image/jpeg', 0.8); $('#imgBox').classList.remove('hidden');
+  $('#img').src = cv.toDataURL('image/jpeg', 0.85); $('#imgBox').classList.remove('hidden');
+  $('#dlPdf').onclick = () => downloadPDF(cv, data.name);
+  $('#dlImg').onclick = () => downloadPNG(cv, data.name);
 })();
 </script>
 </body>

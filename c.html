@@ -11,7 +11,14 @@
 <header class="top"><h1 id="cTitle">جاري التحميل...</h1><p id="cSub">تقييم الدورة واستلام شهادة الحضور</p></header>
 <main class="wrap">
   <div class="steps" id="steps"></div>
-  <div id="closed" class="card hidden"><h2>عذراً</h2><p>هذه الدورة غير متاحة أو تم إغلاق التقييم.</p></div>
+  <div id="closed" class="card hidden">
+    <h2>تم إغلاق التقييم</h2>
+    <p>تم إغلاق باب التقييم لهذه الدورة. إذا سبق أن قيّمت الدورة، يمكنك استرجاع شهادتك برقم الجوال:</p>
+    <label class="req">رقم الجوال الذي سجلت به</label>
+    <input id="closedPhone" type="tel" inputmode="numeric" placeholder="05xxxxxxxx">
+    <div id="eClosed" class="err"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="bClosedFind">عرض الشهادة</button></div>
+  </div>
 
   <!-- 1: البيانات -->
   <section id="s1" class="card hidden">
@@ -226,6 +233,13 @@ $('#bFindBack').onclick = () => show('s1');
 $('#bFind').onclick = async () => {
   const { data } = await sb.rpc('find_certificate', { p_slug: slug, p_phone: $('#findPhone').value });
   if (!data) return $('#eFind').textContent = 'لم نجد تقييماً بهذا الرقم لهذه الدورة.';
+  showCert(data);
+};
+$('#bClosedFind').onclick = async () => {
+  if (!slug) return $('#eClosed').textContent = 'الرابط غير صحيح.';
+  const { data } = await sb.rpc('find_certificate', { p_slug: slug, p_phone: $('#closedPhone').value });
+  if (!data) return $('#eClosed').textContent = 'لم نجد تقييماً بهذا الرقم لهذه الدورة.';
+  $('#eClosed').textContent = '';
   showCert(data);
 };
 

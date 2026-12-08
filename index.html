@@ -9,7 +9,17 @@
 <body>
 <header class="top"><h1>تقييم الدورات واستلام الشهادات</h1><p>منصة التقييم والشهادات</p></header>
 <main class="wrap">
-  <div class="card"><h2>اختر دورتك</h2><div class="links" id="list">جاري التحميل...</div></div>
+  <div class="card">
+    <h2>🎓 استرجاع شهاداتك</h2>
+    <p class="muted">إذا قيّمت أي دورة سابقة ولم تحفظ شهادتك، أدخل رقم جوالك لعرض وتحميل جميع شهاداتك حتى بعد إغلاق الدورة.</p>
+    <div class="row" style="flex-wrap:nowrap">
+      <input id="pFind" type="tel" inputmode="numeric" placeholder="05xxxxxxxx" style="flex:1">
+      <button class="btn" id="bFind">بحث</button>
+    </div>
+    <div id="fErr" class="err"></div>
+    <div class="links" id="fRes"></div>
+  </div>
+  <div class="card"><h2>الدورات المتاحة للتقييم حالياً</h2><div class="links" id="list">جاري التحميل...</div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="common.js"></script>
@@ -17,6 +27,16 @@
 sb.from('courses').select('slug,title,trainer,course_date').eq('active', true).order('course_date', { ascending: false }).then(({ data }) => {
   $('#list').innerHTML = (data || []).map(c => `<a href="${courseUrl(c.slug)}">${esc(c.title)}<div class="muted">${esc(c.trainer)} • ${c.course_date || ''}</div></a>`).join('') || 'لا توجد دورات متاحة حالياً.';
 });
+async function searchCerts() {
+  const phone = $('#pFind').value.trim();
+  if (phone.replace(/\D/g, '').length < 8) { $('#fErr').textContent = 'فضلاً أدخل رقم جوال صحيح.'; $('#fRes').innerHTML = ''; return; }
+  $('#fErr').textContent = ''; $('#fRes').innerHTML = 'جاري البحث...';
+  const { data } = await sb.rpc('find_my_certificates', { p_phone: phone });
+  if (!data || !data.length) { $('#fRes').innerHTML = ''; $('#fErr').textContent = 'لم نجد شهادات مسجلة بهذا الرقم.'; return; }
+  $('#fRes').innerHTML = data.map(c => `<a href="${verifyUrl(c.id)}">📜 ${esc(c.title)}<div class="muted">${esc(c.full_name)} • ${c.course_date || ''} — اضغط للعرض والتحميل</div></a>`).join('');
+}
+$('#bFind').onclick = searchCerts;
+$('#pFind').addEventListener('keydown', e => { if (e.key === 'Enter') searchCerts(); });
 </script>
 </body>
 </html>
