@@ -6,11 +6,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+.timer-box{background:#f0f3e6;border:1.5px solid var(--green2);border-radius:12px;padding:16px;text-align:center;margin:14px 0}
+.timer-box b{font-size:1.6rem;color:var(--green);display:block;font-variant-numeric:tabular-nums}
+.zoom-btn{background:#2d8cff;color:#fff;font-size:1.1rem;padding:14px 28px;width:100%}
+</style>
 </head>
 <body>
 <header class="top"><h1 id="cTitle">جاري التحميل...</h1><p id="cSub">تقييم الدورة واستلام شهادة الحضور</p></header>
 <main class="wrap">
   <div class="steps" id="steps"></div>
+
   <div id="closed" class="card hidden">
     <h2>تم إغلاق التقييم</h2>
     <p>تم إغلاق باب التقييم لهذه الدورة. إذا سبق أن قيّمت الدورة، يمكنك استرجاع شهادتك برقم الجوال:</p>
@@ -20,30 +26,65 @@
     <div class="row" style="margin-top:14px"><button class="btn" id="bClosedFind">عرض الشهادة</button></div>
   </div>
 
+  <div id="notOpen" class="card hidden" style="text-align:center">
+    <h2>⏳ لم يفتح التقييم بعد</h2>
+    <p id="notOpenMsg" class="muted"></p>
+    <div class="timer-box"><span>الوقت المتبقي للفتح التلقائي</span><b id="notOpenCd">--:--:--</b></div>
+  </div>
+
   <!-- 1: البيانات -->
   <section id="s1" class="card hidden">
     <h2>١. بياناتك</h2>
-    <p class="muted">اكتب اسمك بدقة كما تريده أن يظهر في الشهادة.</p>
+    <p class="muted" id="s1Hint">اكتب اسمك بدقة كما تريده أن يظهر في الشهادة.</p>
     <div id="fieldsBox"></div>
     <div id="e1" class="err"></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="b1">التالي ←</button></div>
-    <p class="muted" style="margin-top:18px">سبق أن قيّمت هذه الدورة؟ <a href="#" id="lnkFind">استرجع شهادتك من هنا</a></p>
+    <p class="muted" style="margin-top:18px" id="s1Alt">سبق أن سجّلت أو قيّمت هذه الدورة؟ <a href="#" id="lnkFind">ادخل برقم جوالك من هنا</a></p>
   </section>
 
+  <!-- استرجاع / متابعة برقم الجوال -->
   <section id="sFind" class="card hidden">
-    <h2>استرجاع الشهادة</h2>
+    <h2>متابعة الدخول أو استرجاع الشهادة</h2>
     <label class="req">رقم الجوال الذي سجلت به</label><input id="findPhone" type="tel" inputmode="numeric">
     <div id="eFind" class="err"></div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="bFind">عرض الشهادة</button><button class="btn light" id="bFindBack">رجوع</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="bFind">متابعة</button><button class="btn light" id="bFindBack">رجوع</button></div>
+  </section>
+
+  <!-- بوابة الزوم -->
+  <section id="sGate" class="card hidden">
+    <h2>أهلاً بك، <span id="gName"></span> 👋</h2>
+    <p class="muted" id="gTimeInfo"></p>
+    <div class="timer-box">
+      <span>الوقت المنقضي منذ تسجيل دخولك</span>
+      <b id="gElapsed">00:00:00</b>
+    </div>
+    <a id="gZoomBtn" class="btn zoom-btn" target="_blank" rel="noopener">🎥 الدخول إلى قاعة زوم (Zoom)</a>
+    <div id="gWaitBox" class="timer-box hidden" style="background:#fff8e1;border-color:var(--gold);margin-top:18px">
+      <span>سيفتح التقييم واستلام الشهادة تلقائياً بعد انتهاء الدورة خلال:</span>
+      <b id="gEvalCd" style="color:var(--brown)">--:--:--</b>
+    </div>
+    <div id="gEvalReady" class="hidden" style="margin-top:18px;border-top:1.5px dashed #ddd;padding-top:16px">
+      <h3 style="margin:0 0 8px;color:var(--green)">✅ التقييم مفتوح الآن</h3>
+      <div id="gCodeWrap" class="hidden">
+        <label class="req">كود الحضور (الذي أُعلن في نهاية الدورة)</label>
+        <input id="gCode" dir="ltr" placeholder="أدخل كود الحضور" style="max-width:260px">
+      </div>
+      <div id="eGate" class="err"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="bGateNext">ابدأ التقييم واستلام الشهادة ←</button></div>
+    </div>
   </section>
 
   <!-- 2: التقييم -->
   <section id="s2" class="card hidden">
     <h2>٢. تقييم الدورة</h2>
+    <div id="s2CodeWrap" class="hidden" style="margin-bottom:14px;padding:12px;background:#fff8e1;border:1.5px solid var(--gold);border-radius:10px">
+      <label class="req" style="margin-top:0">كود الحضور</label>
+      <input id="fCode" dir="ltr" placeholder="أدخل كود الحضور" style="max-width:260px">
+    </div>
     <div id="evalBox"></div>
     <label>ملاحظاتك واقتراحاتك</label><textarea id="fNotes" maxlength="3000"></textarea>
     <div id="e2" class="err"></div>
-    <div class="row" style="margin-top:16px"><button class="btn light" data-back="1">→ السابق</button><button class="btn" id="b2">التالي ←</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn light" id="b2Back">→ السابق</button><button class="btn" id="b2">التالي ←</button></div>
   </section>
 
   <!-- 3: الاختبار -->
@@ -55,7 +96,24 @@
     <div class="row" style="margin-top:16px"><button class="btn light" data-back="2">→ السابق</button><button class="btn" id="b3">إرسال واستلام الشهادة</button></div>
   </section>
 
-  <!-- 4: الشهادة -->
+  <!-- 4أ: شكر فقط (دخول متأخر) -->
+  <section id="sLate" class="hidden">
+    <div class="banner">
+      <h2 style="margin:0;color:var(--green)">شكراً لحضورك وتقييمك! 🌿</h2>
+      <p style="margin:8px 0 0">تم استلام تقييمك بنجاح. نظراً لتسجيل دخولك بعد الوقت المسموح به في بداية الدورة، لم يتم إصدار الشهادة تلقائياً.</p>
+    </div>
+    <div class="card">
+      <h2>تابع رحلتك التعليمية معنا 🌱</h2>
+      <p>يمكنكم متابعة دوراتنا والتسجيل فيها عبر <b>منصة الأكاديمية</b>:</p>
+      <div class="links">
+        <a href="https://academy.qj.edu.sa/" target="_blank">🎓 منصة الأكاديمية للتدريب</a>
+        <a href="https://abdallameen.github.io/Courses_khayrokom/tutorials.html" target="_blank">📘 شرح المنصة وطريقة التسجيل فيها</a>
+        <a href="https://abdallameen.github.io/Courses_khayrokom/index.html" target="_blank">📅 دوراتنا القادمة</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4ب: الشهادة -->
   <section id="s4" class="hidden">
     <div class="banner">
       <h2 style="margin:0;color:var(--green)">🎉 شكراً لحضورك وتقييمك!</h2>
@@ -81,19 +139,23 @@
   </section>
 </main>
 
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="common.js"></script>
 <script>
 const slug = new URLSearchParams(location.search).get('c');
-let course, quiz = [], certCanvas, certName;
+let course, quiz = [], certCanvas, certName, serverOffset = 0, checkin = null, tickTimer = null;
+const nowMs = () => Date.now() + serverOffset;
+const fmtHMS = ms => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, '0')).join(':');
+};
 
 function show(id) {
-  ['s1','s2','s3','s4','sFind','closed'].forEach(s => $('#'+s).classList.toggle('hidden', s !== id));
+  ['s1','s2','s3','s4','sLate','sGate','sFind','closed','notOpen'].forEach(s => $('#'+s).classList.toggle('hidden', s !== id));
   const total = course?.quiz_enabled && quiz.length ? 4 : 3;
-  const idx = {s1:1,s2:2,s3:3,s4:total}[id] || 0;
+  const idx = {s1:1,sGate:1,s2:2,s3:3,s4:total,sLate:total}[id] || 0;
   $('#steps').innerHTML = idx ? Array.from({length: total}, (_, i) => `<span class="${i < idx ? 'on' : ''}"></span>`).join('') : '';
   scrollTo({top: 0, behavior: 'smooth'});
 }
@@ -108,22 +170,41 @@ let activeFields = [];
 
 async function init() {
   if (!slug) return show('closed');
-  const { data } = await sb.from('courses').select('*').eq('slug', slug).maybeSingle();
+  const { data } = await sb.rpc('get_course_public', { p_slug: slug });
   if (!data) { $('#cTitle').textContent = 'الدورة غير متاحة'; return show('closed'); }
   course = data;
+  serverOffset = new Date(course.server_now).getTime() - Date.now();
   $('#cTitle').textContent = course.title;
   $('#cSub').textContent = `${course.trainer ? course.trainer + ' • ' : ''}تقييم الدورة واستلام شهادة الحضور`;
   document.title = course.title + ' | تقييم وشهادة';
+
+  const closedByTime = course.eval_closes_at && nowMs() > new Date(course.eval_closes_at).getTime();
+  if (!course.active || closedByTime) return show('closed');
+
+  const opensAt = course.eval_opens_at ? new Date(course.eval_opens_at).getTime() : null;
+  if (!course.gate_enabled && opensAt && nowMs() < opensAt) {
+    $('#notOpenMsg').textContent = `سيفتح التقييم تلقائياً في: ${new Date(opensAt).toLocaleString('ar-SA-u-ca-gregory')}`;
+    show('notOpen');
+    tickTimer = setInterval(() => {
+      const rem = opensAt - nowMs();
+      if (rem <= 0) { clearInterval(tickTimer); location.reload(); }
+      else $('#notOpenCd').textContent = fmtHMS(rem);
+    }, 1000);
+    $('#notOpenCd').textContent = fmtHMS(opensAt - nowMs());
+    return;
+  }
+
   activeFields = (course.form_fields && course.form_fields.length ? course.form_fields : DEFAULT_FIELDS).filter(f => f.enabled !== false);
   $('#fieldsBox').innerHTML = activeFields.map(f => {
     const lbl = `<label class="${f.required ? 'req' : ''}">${esc(f.label)}${f.required ? '' : ' <span class="muted">(اختياري)</span>'}</label>`;
     if (f.type === 'select' && f.options?.length) {
       return lbl + `<select id="ff_${esc(f.id)}"><option value="">— اختر —</option>${f.options.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
     }
-    const tp = f.type === 'tel' ? 'tel" inputmode="numeric" placeholder="05xxxxxxxx" maxlength="15' :
+    const tp = f.type === 'tel' ? 'tel" inputmode="numeric" placeholder="05xxxxxxxx" maxlength="18' :
       f.type === 'email' ? 'email" maxlength="120' : f.type === 'number' ? 'number' : 'text" maxlength="150';
     return lbl + `<input id="ff_${esc(f.id)}" type="${tp}">`;
   }).join('');
+
   if (course.quiz_enabled) {
     const r = await sb.rpc('get_quiz', { p_slug: slug });
     quiz = r.data || [];
@@ -138,31 +219,110 @@ async function init() {
   $('#quizBox').innerHTML = quiz.map((q, i) => `<div class="q"><div class="qt">${i + 1}. ${esc(q.text)}</div><div class="opts">${
     (q.options || []).map((o, j) => `<label><input type="radio" name="qz_${q.id}" value="${j}">${esc(o)}</label>`).join('')}</div></div>`).join('');
   $('#b2').textContent = quiz.length ? 'التالي ←' : 'إرسال واستلام الشهادة';
+  if (course.gate_enabled) {
+    $('#b1').textContent = 'تسجيل الدخول والانتقال للزوم ←';
+    $('#s1Hint').textContent = 'سجّل بياناتك الآن لحساب وقت حضورك، ثم اضغط على زر الدخول لقاعة زوم.';
+  } else if (course.has_code) {
+    $('#s2CodeWrap').classList.remove('hidden');
+  }
+
+  // استرجاع تلقائي لو المتدرب سجل دخوله سابقاً من نفس الجهاز
+  const savedPhone = localStorage.getItem('kh_phone_' + slug);
+  if (savedPhone) {
+    const { data: st } = await sb.rpc('get_checkin_status', { p_slug: slug, p_phone: savedPhone });
+    if (st?.found) {
+      if (st.submitted) {
+        if (st.cert_approved) return showCert(st.response_id);
+        return show('sLate');
+      }
+      if (course.gate_enabled) return enterGate({ ...st, phone: savedPhone });
+    }
+  }
   show('s1');
 }
 
 const phoneOk = p => p.replace(/\D/g, '').length >= 8;
 const fieldVal = id => ($('#ff_' + id)?.value || '').trim();
 
-$('#b1').onclick = () => {
+function validateStep1() {
   for (const f of activeFields) {
     let v = fieldVal(f.id);
     if (f.id === 'full_name') {
       v = v.replace(/\s+/g, ' ');
       $('#ff_full_name').value = v;
-      if (v.split(' ').length < 3) return $('#e1').textContent = 'فضلاً اكتب الاسم ثلاثياً على الأقل.';
+      if (v.split(' ').length < 3) return 'فضلاً اكتب الاسم ثلاثياً على الأقل.';
     } else if (f.id === 'phone') {
-      if (!phoneOk(v)) return $('#e1').textContent = 'فضلاً اكتب رقم جوال صحيح.';
+      if (!phoneOk(v)) return 'فضلاً اكتب رقم جوال صحيح.';
     } else if (f.type === 'email') {
-      if (f.required && !v) return $('#e1').textContent = `فضلاً أدخل ${f.label}.`;
-      if (v && !/^\S+@\S+\.\S+$/.test(v)) return $('#e1').textContent = 'البريد الإلكتروني غير صحيح.';
+      if (f.required && !v) return `فضلاً أدخل ${f.label}.`;
+      if (v && !/^\S+@\S+\.\S+$/.test(v)) return 'البريد الإلكتروني غير صحيح.';
     } else if (f.required && !v) {
-      return $('#e1').textContent = `فضلاً أدخل ${f.label}.`;
+      return `فضلاً أدخل ${f.label}.`;
     }
   }
+  return '';
+}
+
+function collectExtra() {
+  const extra = {};
+  activeFields.forEach(f => { if (!['full_name','phone','email','org'].includes(f.id)) extra[f.id] = fieldVal(f.id); });
+  return extra;
+}
+
+$('#b1').onclick = async () => {
+  const err = validateStep1();
+  if (err) return $('#e1').textContent = err;
   $('#e1').textContent = '';
+  const phone = fieldVal('phone');
+  if (course.gate_enabled) {
+    $('#b1').disabled = true;
+    const { data, error } = await sb.rpc('checkin_course', {
+      p_slug: slug, p_name: fieldVal('full_name'), p_phone: phone,
+      p_email: fieldVal('email'), p_org: fieldVal('org'), p_extra: collectExtra(),
+    });
+    $('#b1').disabled = false;
+    if (error || !data?.ok) return $('#e1').textContent = 'تعذّر تسجيل الدخول، حاول مرة أخرى.';
+    localStorage.setItem('kh_phone_' + slug, phone);
+    enterGate(data);
+  } else {
+    show('s2');
+  }
+};
+
+function enterGate(ch) {
+  checkin = ch;
+  $('#gName').textContent = ch.full_name;
+  const t = new Date(ch.checked_in_at);
+  $('#gTimeInfo').textContent = `تم تسجيل دخولك الساعة: ${t.toLocaleTimeString('ar-SA')}`;
+  if (course.zoom_url) { $('#gZoomBtn').href = course.zoom_url; $('#gZoomBtn').classList.remove('hidden'); }
+  else $('#gZoomBtn').classList.add('hidden');
+  if (course.has_code) $('#gCodeWrap').classList.remove('hidden');
+  show('sGate');
+
+  const opensAt = course.eval_opens_at ? new Date(course.eval_opens_at).getTime() : 0;
+  const closesAt = course.eval_closes_at ? new Date(course.eval_closes_at).getTime() : 0;
+  const updateGate = () => {
+    const now = nowMs();
+    $('#gElapsed').textContent = fmtHMS(now - t.getTime());
+    if (closesAt && now > closesAt) { clearInterval(tickTimer); show('closed'); return; }
+    if (opensAt && now < opensAt) {
+      $('#gWaitBox').classList.remove('hidden'); $('#gEvalReady').classList.add('hidden');
+      $('#gEvalCd').textContent = fmtHMS(opensAt - now);
+    } else {
+      $('#gWaitBox').classList.add('hidden'); $('#gEvalReady').classList.remove('hidden');
+    }
+  };
+  clearInterval(tickTimer);
+  updateGate();
+  tickTimer = setInterval(updateGate, 1000);
+}
+
+$('#bGateNext').onclick = () => {
+  if (course.has_code && !$('#gCode').value.trim()) return $('#eGate').textContent = 'فضلاً أدخل كود الحضور.';
+  $('#eGate').textContent = '';
   show('s2');
 };
+$('#b2Back').onclick = () => show(course.gate_enabled && checkin ? 'sGate' : 's1');
 
 function collectEval() {
   const ans = {};
@@ -175,6 +335,7 @@ function collectEval() {
 }
 
 $('#b2').onclick = () => {
+  if (!course.gate_enabled && course.has_code && !$('#fCode').value.trim()) return $('#e2').textContent = 'فضلاً أدخل كود الحضور.';
   if (!collectEval()) return $('#e2').textContent = 'فضلاً أجب على جميع أسئلة التقييم.';
   $('#e2').textContent = '';
   if (quiz.length) {
@@ -198,20 +359,28 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show('s'
 async function submit(btn, errEl, qa = {}) {
   btn.disabled = true; const t = btn.textContent; btn.innerHTML = '<span class="spinner"></span> جاري الإرسال';
   try {
-    const extra = {};
-    activeFields.forEach(f => { if (!['full_name','phone','email','org'].includes(f.id)) extra[f.id] = fieldVal(f.id); });
+    const pName = checkin ? checkin.full_name : fieldVal('full_name');
+    const pPhone = checkin ? checkin.phone : fieldVal('phone');
+    const pEmail = checkin ? (checkin.email || '') : fieldVal('email');
+    const pOrg = checkin ? (checkin.org || '') : fieldVal('org');
+    const pExtra = checkin ? (checkin.extra || {}) : collectExtra();
+    const pCode = course.gate_enabled ? ($('#gCode')?.value || '').trim() : ($('#fCode')?.value || '').trim();
     const { data, error } = await sb.rpc('submit_response', {
-      p_slug: slug, p_name: fieldVal('full_name'), p_phone: fieldVal('phone'),
-      p_email: fieldVal('email'), p_org: fieldVal('org'),
-      p_answers: collectEval(), p_notes: $('#fNotes').value.trim(), p_quiz: qa, p_extra: extra,
+      p_slug: slug, p_name: pName, p_phone: pPhone, p_email: pEmail, p_org: pOrg,
+      p_answers: collectEval(), p_notes: $('#fNotes').value.trim(), p_quiz: qa, p_extra: pExtra, p_code: pCode,
     });
     if (error) throw error;
     if (!data.ok) {
-      if (data.error === 'quiz_failed') errEl.textContent = `نتيجتك ${data.score} من ${data.total}، ودرجة النجاح ${data.pass}%. راجع إجاباتك وحاول مرة أخرى.`;
+      if (data.error === 'bad_code') errEl.textContent = 'كود الحضور غير صحيح، تأكد منه وحاول مرة أخرى.';
+      else if (data.error === 'not_open_yet') errEl.textContent = 'لم يفتح التقييم بعد.';
+      else if (data.error === 'quiz_failed') errEl.textContent = `نتيجتك ${data.score} من ${data.total}، ودرجة النجاح ${data.pass}%. راجع إجاباتك وحاول مرة أخرى.`;
       else if (data.error === 'closed') errEl.textContent = 'تم إغلاق التقييم لهذه الدورة.';
       else errEl.textContent = 'تأكد من صحة البيانات.';
       return;
     }
+    localStorage.setItem('kh_phone_' + slug, pPhone);
+    clearInterval(tickTimer);
+    if (data.cert_approved === false) { show('sLate'); return; }
     await showCert(data.id);
   } catch (e) { errEl.textContent = 'حدث خطأ في الاتصال، حاول مرة أخرى.'; console.error(e); }
   finally { btn.disabled = false; btn.textContent = t; }
@@ -220,6 +389,7 @@ async function submit(btn, errEl, qa = {}) {
 async function showCert(id) {
   show('s4');
   const { data } = await sb.rpc('get_certificate', { p_id: id });
+  if (!data) return show('sLate');
   certName = data.name;
   certCanvas = await renderCertificate(data);
   $('#certImg').src = certCanvas.toDataURL('image/jpeg', 0.85);
@@ -231,14 +401,21 @@ $('#dlImg').onclick = () => certCanvas && downloadPNG(certCanvas, certName);
 $('#lnkFind').onclick = e => { e.preventDefault(); show('sFind'); };
 $('#bFindBack').onclick = () => show('s1');
 $('#bFind').onclick = async () => {
-  const { data } = await sb.rpc('find_certificate', { p_slug: slug, p_phone: $('#findPhone').value });
-  if (!data) return $('#eFind').textContent = 'لم نجد تقييماً بهذا الرقم لهذه الدورة.';
-  showCert(data);
+  const phone = $('#findPhone').value.trim();
+  const { data: st } = await sb.rpc('get_checkin_status', { p_slug: slug, p_phone: phone });
+  if (!st?.found) return $('#eFind').textContent = 'لم نجد تسجيلاً بهذا الرقم لهذه الدورة.';
+  localStorage.setItem('kh_phone_' + slug, phone);
+  if (st.submitted) {
+    if (st.cert_approved) return showCert(st.response_id);
+    return show('sLate');
+  }
+  if (course.gate_enabled) return enterGate({ ...st, phone });
+  $('#eFind').textContent = 'لم تكمل التقييم بعد.';
 };
 $('#bClosedFind').onclick = async () => {
   if (!slug) return $('#eClosed').textContent = 'الرابط غير صحيح.';
   const { data } = await sb.rpc('find_certificate', { p_slug: slug, p_phone: $('#closedPhone').value });
-  if (!data) return $('#eClosed').textContent = 'لم نجد تقييماً بهذا الرقم لهذه الدورة.';
+  if (!data) return $('#eClosed').textContent = 'لم نجد شهادة معتمدة بهذا الرقم لهذه الدورة.';
   $('#eClosed').textContent = '';
   showCert(data);
 };

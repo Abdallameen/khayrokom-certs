@@ -173,13 +173,27 @@ function renderPeople() {
   const q = $('#search').value.trim();
   const list = people.filter(p => !q || p.full_name.includes(q) || p.phone.includes(q));
   $('#pCount').textContent = `العدد: ${people.length} مشارك` + (q ? ` — نتائج البحث: ${list.length}` : '');
-  $('#pList').innerHTML = list.map(p => `<tr><td>${p.cert_no}</td><td><b>${esc(p.full_name)}</b></td><td dir="ltr">${esc(p.phone)}</td>
+  $('#pList').innerHTML = list.map(p => {
+    const lateBadge = p.is_late ? (p.cert_approved ? '<div class="ok" style="font-size:.8rem">متأخر (تم اعتماد الشهادة)</div>' : '<div class="err" style="font-size:.8rem">متأخر (بدون شهادة)</div>') : '';
+    const certBtn = p.cert_approved === false
+      ? `<button class="btn sm gold" onclick="approveCert('${p.id}')">اعتماد الشهادة</button>`
+      : `<button class="btn sm" onclick="certOf('${p.id}')">الشهادة</button>`;
+    return `<tr><td>${p.cert_no}</td><td><b>${esc(p.full_name)}</b>${lateBadge}</td><td dir="ltr">${esc(p.phone)}</td>
     <td>${esc(p.email)}</td><td>${esc(p.org)}</td><td>${p.quiz_total ? `${p.quiz_score}/${p.quiz_total}` : '—'}</td>
     <td>${new Date(p.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td>
-    <td class="row" style="flex-wrap:nowrap"><button class="btn sm" onclick="certOf('${p.id}')">الشهادة</button>
+    <td class="row" style="flex-wrap:nowrap">${certBtn}
     <button class="btn sm light" onclick="viewAns('${p.id}')">التقييم</button>
     <button class="btn sm light" onclick="editName('${p.id}')">تعديل الاسم</button>
-    <button class="btn sm danger" onclick="delResp('${p.id}')">حذف</button></td></tr>`).join('');
+    <button class="btn sm danger" onclick="delResp('${p.id}')">حذف</button></td></tr>`;
+  }).join('');
+}
+async function approveCert(id) {
+  if (!confirm('اعتماد وإصدار الشهادة لهذا المشارك المتأخر؟')) return;
+  const { error } = await sb.from('responses').update({ cert_approved: true }).eq('id', id);
+  if (error) return alert(error.message);
+  const p = people.find(x => x.id === id);
+  if (p) p.cert_approved = true;
+  renderPeople();
 }
 $('#search').oninput = renderPeople;
 
@@ -320,7 +334,20 @@ async function renderEdit(c) {
       <div><label>تاريخ الدورة (يظهر في الشهادة)</label><input id="eDate" type="date" value="${c?.course_date || ''}"></div>
       <div><label>الفئة المستهدفة</label><input id="eAud" value="${esc(c?.audience)}"></div>
     </div>
-    <label class="row" style="font-weight:700"><input type="checkbox" id="eActive" style="width:auto" ${!c || c.active ? 'checked' : ''}> التقييم مفتوح (إلغاء التحديد يغلق الرابط)</label>
+    <label class="row" style="font-weight:700"><input type="checkbox" id="eActive" style="width:auto" ${!c || c.active ? 'checked' : ''}> التقييم مفتوح يدوياً (إلغاء التحديد يغلق الرابط فوراً)</label>
+
+    <h2 style="margin-top:24px">الفتح والإغلاق التلقائي وبوابة الزوم</h2>
+    <div class="grid2">
+      <div><label>وقت فتح التقييم تلقائياً (اختياري)</label><input id="eOpens" type="datetime-local" dir="ltr" value="${toLocalInput(c?.eval_opens_at)}"></div>
+      <div><label>وقت إغلاق الرابط تلقائياً (اختياري)</label><input id="eCloses" type="datetime-local" dir="ltr" value="${toLocalInput(c?.eval_closes_at)}"></div>
+      <div><label>كود الحضور السري (اختياري — يُعلن في نهاية الدورة)</label><input id="eCode" dir="ltr" value="${esc(c?.attendance_code || '')}" placeholder="مثلاً: 4829"></div>
+    </div>
+    <label class="row" style="font-weight:700;margin-top:12px"><input type="checkbox" id="eGate" style="width:auto" ${c?.gate_enabled ? 'checked' : ''}> تفعيل بوابة الزوم (يسجّل المتدرب دخوله أولاً ثم ينتقل للزوم، والمتأخرون لا تصدر لهم شهادة تلقائياً)</label>
+    <div class="grid2">
+      <div><label>رابط قاعة الزوم (Zoom)</label><input id="eZoom" dir="ltr" value="${esc(c?.zoom_url || '')}" placeholder="https://us02web.zoom.us/j/..."></div>
+      <div><label>وقت بداية الدورة (لحساب التأخير)</label><input id="eStarts" type="datetime-local" dir="ltr" value="${toLocalInput(c?.starts_at)}"></div>
+      <div><label>المدة المسموح بها للدخول بعد البداية (بالدقائق)</label><input id="eLateMins" type="number" min="1" max="300" value="${c?.late_after_mins ?? 30}" style="max-width:140px"></div>
+    </div>
 
     <h2 style="margin-top:24px">نموذج تسجيل البيانات (الخطوة الأولى)</h2>
     <p class="muted">اختر الحقول التي تظهر للمتدرب وحدد هل هي إجبارية أم اختيارية، ويمكنك إضافة حقول جديدة.</p>
@@ -396,6 +423,14 @@ function syncDrafts() {
   });
   document.querySelectorAll('#evalEd .ev').forEach((el, i) => { evalDraft[i].text = $('.et', el).value.trim(); evalDraft[i].group = $('.eg', el).value.trim(); });
 }
+function toLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+const fromLocalInput = v => v ? new Date(v).toISOString() : null;
+
 async function saveCourse() {
   syncDrafts();
   const rec = {
@@ -404,6 +439,13 @@ async function saveCourse() {
     audience: $('#eAud').value.trim(), active: $('#eActive').checked, quiz_enabled: $('#eQuiz').checked,
     quiz_pass_percent: +$('#ePass').value || 0, eval_questions: evalDraft.filter(q => q.text),
     form_fields: fieldsDraft.filter(f => f.locked || f.label),
+    eval_opens_at: fromLocalInput($('#eOpens').value),
+    eval_closes_at: fromLocalInput($('#eCloses').value),
+    attendance_code: $('#eCode').value.trim(),
+    gate_enabled: $('#eGate').checked,
+    zoom_url: $('#eZoom').value.trim(),
+    starts_at: fromLocalInput($('#eStarts').value),
+    late_after_mins: +$('#eLateMins').value || 30,
   };
   if (!rec.title || !rec.slug) return $('#eErr').textContent = 'اسم البرنامج واسم الرابط مطلوبان';
   const quizClean = quizDraft.map(q => ({ ...q, options: q.options.filter(Boolean) })).filter(q => q.text && q.options.length >= 2);
