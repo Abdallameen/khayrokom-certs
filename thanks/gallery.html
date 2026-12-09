@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المعرض المباشر للشهادات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#c9a24a;--green:#4a6b12}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:#111612;color:#fff;min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 18px;background:#1a221b;border-bottom:2px solid var(--gold)}
+.bar h1{margin:0;font-size:1.15rem;color:var(--gold)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:#2a352c;color:#fff;border:1px solid #3f4f42;border-radius:8px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;font-size:.9rem}
+.btn:hover{background:#3a4a3d}
+.btn.on,.btn.gold{background:var(--gold);color:#221900;border-color:var(--gold)}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.person-title{font-size:1.5rem;font-weight:800;margin:0 0 12px;color:#fff;text-align:center}
+.person-title span{color:var(--gold)}
+.certs-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;max-width:1400px;align-items:center}
+.certs-grid.single{grid-template-columns:1fr;max-width:960px}
+.certs-grid img{width:100%;max-height:74vh;object-fit:contain;border-radius:10px;box-shadow:0 8px 32px #0008;background:#fff}
+.nav{display:flex;gap:12px;align-items:center;margin-top:14px}
+.counter{font-weight:700;color:#ccc;min-width:90px;text-align:center}
+.grid-view{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;width:100%;max-width:1300px;padding:16px;margin:0 auto}
+.tile{background:#1b241d;border:1.5px solid #334236;border-radius:12px;padding:14px;cursor:pointer;text-align:center;transition:.15s}
+.tile:hover{border-color:var(--gold);transform:translateY(-2px)}
+.tile b{display:block;font-size:1.05rem;color:#fff}
+.tile span{font-size:.85rem;color:var(--gold)}
+.hidden{display:none!important}
+.msg{text-align:center;padding:40px;color:#ccc;font-size:1.1rem}
+@media(max-width:800px){.certs-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>🎬 المعرض المباشر للشهادات</h1>
+  <div class="controls">
+    <button class="btn on" data-mode="both">الشهادتان معاً</button>
+    <button class="btn" data-mode="iqra">إقراء مقرئ</button>
+    <button class="btn" data-mode="wafa">شهادة وفاء</button>
+    <button class="btn" id="bPlay">▶ تشغيل تلقائي</button>
+    <button class="btn" id="bGrid">📋 قائمة الأسماء</button>
+    <button class="btn" id="bFull">⛶ ملء الشاشة</button>
+    <button class="btn" id="bRefresh">🔄 تحديث</button>
+    <a class="btn" href="index.html">← لوحة المشرف</a>
+  </div>
+</div>
+
+<div id="msgBox" class="msg">جاري تحميل الشهادات...</div>
+
+<main id="stage" class="stage hidden">
+  <h2 class="person-title" id="pTitle"></h2>
+  <div class="certs-grid" id="cGrid">
+    <img id="imgIqra" alt="شهادة إقراء مقرئ">
+    <img id="imgWafa" alt="شهادة وفاء">
+  </div>
+  <div class="nav">
+    <button class="btn gold" id="bPrev">→ السابق</button>
+    <div class="counter" id="counter"></div>
+    <button class="btn gold" id="bNext">التالي ←</button>
+  </div>
+</main>
+
+<div id="gridView" class="grid-view hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+let list = [], idx = 0, mode = 'both', timer = null;
+const cache = {};
+
+async function loadData() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    $('#msgBox').innerHTML = 'يجب تسجيل الدخول كمشرف أولاً. <br><br><a class="btn gold" href="index.html">تسجيل الدخول</a>';
+    return;
+  }
+  const { data, error } = await sb.from('thanks_certificates').select('*').order('created_at', { ascending: false });
+  if (error || !data) {
+    $('#msgBox').textContent = 'ليس لديك صلاحية الوصول.';
+    return;
+  }
+  list = data;
+  if (!list.length) {
+    $('#msgBox').textContent = 'لا توجد شهادات مضافة بعد.';
+    $('#stage').classList.add('hidden');
+    return;
+  }
+  $('#msgBox').classList.add('hidden');
+  $('#stage').classList.remove('hidden');
+  if (idx >= list.length) idx = 0;
+  renderGridList();
+  showSlide(idx);
+}
+
+async function getImages(item) {
+  if (cache[item.id]) return cache[item.id];
+  const [cvI, cvW] = await Promise.all([renderIqraCertificate(item), renderWafaCertificate(item)]);
+  cache[item.id] = {
+    iqra: cvI.toDataURL('image/jpeg', 0.9),
+    wafa: cvW.toDataURL('image/jpeg', 0.9),
+  };
+  return cache[item.id];
+}
+
+async function showSlide(i) {
+  if (!list.length) return;
+  idx = (i + list.length) % list.length;
+  const item = list[idx];
+  const prefix = item.gender === 'female' ? 'الأستاذة' : 'الأستاذ';
+  $('#pTitle').innerHTML = `<span>${prefix}:</span> ${esc(item.full_name)}`;
+  $('#counter').textContent = `${idx + 1} / ${list.length}`;
+
+  const imgs = await getImages(item);
+  $('#imgIqra').src = imgs.iqra;
+  $('#imgWafa').src = imgs.wafa;
+  applyMode();
+}
+
+function applyMode() {
+  const g = $('#cGrid');
+  $('#imgIqra').classList.toggle('hidden', mode === 'wafa');
+  $('#imgWafa').classList.toggle('hidden', mode === 'iqra');
+  g.classList.toggle('single', mode !== 'both');
+}
+
+function renderGridList() {
+  $('#gridView').innerHTML = list.map((r, i) => `
+    <div class="tile" onclick="jumpTo(${i})">
+      <span>${r.gender === 'female' ? 'الأستاذة' : 'الأستاذ'}</span>
+      <b>${esc(r.full_name)}</b>
+    </div>
+  `).join('');
+}
+
+window.jumpTo = (i) => {
+  $('#gridView').classList.add('hidden');
+  $('#stage').classList.remove('hidden');
+  showSlide(i);
+};
+
+document.querySelectorAll('[data-mode]').forEach(b => {
+  b.onclick = () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+    applyMode();
+  };
+});
+
+$('#bPrev').onclick = () => showSlide(idx - 1);
+$('#bNext').onclick = () => showSlide(idx + 1);
+
+$('#bPlay').onclick = () => {
+  if (timer) {
+    clearInterval(timer); timer = null;
+    $('#bPlay').textContent = '▶ تشغيل تلقائي';
+    $('#bPlay').classList.remove('on');
+  } else {
+    timer = setInterval(() => showSlide(idx + 1), 5000);
+    $('#bPlay').textContent = '⏸ إيقاف مؤقت';
+    $('#bPlay').classList.add('on');
+  }
+};
+
+$('#bGrid').onclick = () => {
+  const showingGrid = !$('#gridView').classList.contains('hidden');
+  $('#gridView').classList.toggle('hidden', showingGrid);
+  $('#stage').classList.toggle('hidden', !showingGrid);
+};
+
+$('#bFull').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
+};
+
+$('#bRefresh').onclick = loadData;
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') showSlide(idx + 1);
+  if (e.key === 'ArrowRight') showSlide(idx - 1);
+  if (e.key === ' ') { e.preventDefault(); $('#bPlay').click(); }
+});
+
+loadData();
+</script>
+</body>
+</html>

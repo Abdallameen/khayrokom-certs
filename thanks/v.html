@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التحقق وعرض الشهادات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>التحقق من صحة الشهادات</h1>
+  <p>منصة شهادات الشكر والوفاء الفورية</p>
+</header>
+
+<main class="wrap">
+  <div class="card" id="box">جاري التحقق... <span class="spinner"></span></div>
+
+  <div class="card hidden" id="certsCard">
+    <div class="cert-box">
+      <h3>١. شهادة شكر — دورة إقراء مقرئ</h3>
+      <img id="imgIqra" class="cert-img" alt="شهادة شكر دورة إقراء مقرئ">
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn" id="dlIqraPdf">⬇ تحميل PDF</button>
+        <button class="btn gold" id="dlIqraPng">⬇ تحميل صورة</button>
+      </div>
+    </div>
+
+    <div class="cert-box" style="margin-bottom:0">
+      <h3>٢. شهادة وفاء</h3>
+      <img id="imgWafa" class="cert-img" alt="شهادة وفاء">
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn" id="dlWafaPdf">⬇ تحميل PDF</button>
+        <button class="btn gold" id="dlWafaPng">⬇ تحميل صورة</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>تابع دوراتنا 🌱</h2>
+    <div class="links">
+      <a href="https://academy.qj.edu.sa/" target="_blank">🎓 منصة الأكاديمية للتدريب</a>
+      <a href="https://abdallameen.github.io/Courses_khayrokom/tutorials.html" target="_blank">📘 شرح المنصة وطريقة التسجيل فيها</a>
+      <a href="https://abdallameen.github.io/Courses_khayrokom/index.html" target="_blank">📅 دوراتنا القادمة</a>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="common.js"></script>
+<script>
+(async () => {
+  const id = new URLSearchParams(location.search).get('id');
+  const { data } = id ? await sb.rpc('get_thanks_certificate', { p_id: id }) : { data: null };
+  if (!data) {
+    $('#box').innerHTML = '<h2 style="color:var(--danger)">❌ الشهادة غير موجودة</h2><p>لم يتم العثور على شهادة بهذا الرمز.</p>';
+    return;
+  }
+  const titlePrefix = data.gender === 'female' ? 'الأستاذة' : 'الأستاذ';
+  $('#box').innerHTML = `<h2>✅ شهادة معتمدة وصحيحة</h2>
+    <table>
+      <tr><th>الاسم</th><td>${esc(titlePrefix)} ${esc(data.full_name)}</td></tr>
+      <tr><th>رقم الشهادة</th><td>${data.cert_no}</td></tr>
+      <tr><th>تاريخ الإصدار</th><td>${fmtDate(data.created_at)}</td></tr>
+    </table>`;
+
+  const [cvIqra, cvWafa] = await Promise.all([
+    renderIqraCertificate(data),
+    renderWafaCertificate(data),
+  ]);
+  $('#imgIqra').src = cvIqra.toDataURL('image/jpeg', 0.9);
+  $('#imgWafa').src = cvWafa.toDataURL('image/jpeg', 0.9);
+  $('#certsCard').classList.remove('hidden');
+
+  $('#dlIqraPdf').onclick = () => downloadPDF(cvIqra, `شهادة_إقراء_مقرئ_${data.full_name}`);
+  $('#dlIqraPng').onclick = () => downloadPNG(cvIqra, `شهادة_إقراء_مقرئ_${data.full_name}`);
+  $('#dlWafaPdf').onclick = () => downloadPDF(cvWafa, `شهادة_وفاء_${data.full_name}`);
+  $('#dlWafaPng').onclick = () => downloadPNG(cvWafa, `شهادة_وفاء_${data.full_name}`);
+})();
+</script>
+</body>
+</html>

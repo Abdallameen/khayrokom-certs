@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إصدار شهادات الشكر الفورية — لوحة المشرف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>شهادات الشكر والوفاء الفورية</h1>
+  <p>إصدار فوري للروابط + معرض العرض المباشر</p>
+</header>
+
+<main class="wrap wide">
+  <!-- تسجيل الدخول -->
+  <section id="login" class="card hidden" style="max-width:420px;margin:30px auto">
+    <h2>تسجيل دخول المشرف</h2>
+    <label>البريد الإلكتروني</label>
+    <input id="lEmail" type="email" dir="ltr" autocomplete="username">
+    <label>كلمة المرور</label>
+    <div class="row" style="flex-wrap:nowrap">
+      <input id="lPass" type="password" dir="ltr" autocomplete="current-password" style="flex:1">
+      <button type="button" class="btn light sm" id="togglePass">إظهار</button>
+    </div>
+    <div id="lErr" class="err"></div>
+    <button class="btn" id="lBtn" style="margin-top:14px;width:100%">دخول</button>
+  </section>
+
+  <!-- لوحة العمل -->
+  <section id="app" class="hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <div class="row">
+        <a class="btn gold" href="gallery.html" target="_blank">🎬 فتح المعرض المباشر (للعرض أمام الجمهور)</a>
+      </div>
+      <div class="row">
+        <span class="muted" id="who"></span>
+        <button class="btn light sm" id="btnPass">تغيير كلمة المرور</button>
+        <button class="btn light sm" id="btnOut">خروج</button>
+      </div>
+    </div>
+
+    <!-- إصدار سريع بالاسم والجنس فقط -->
+    <div class="card">
+      <h2>⚡ إصدار شهادتين جديدتين فوراً</h2>
+      <div class="grid2" style="align-items:end">
+        <div>
+          <label class="req" for="fName">الاسم (كما سيظهر في الشهادتين)</label>
+          <input id="fName" type="text" maxlength="150" placeholder="اكتب الاسم هنا واضغط Enter..." autofocus>
+        </div>
+        <div>
+          <label class="req">الجنس</label>
+          <div class="opts" style="margin-top:0">
+            <label><input type="radio" name="gender" value="male" checked> ذكر (الأستاذ)</label>
+            <label><input type="radio" name="gender" value="female"> أنثى (الأستاذة)</label>
+          </div>
+        </div>
+      </div>
+      <div id="fErr" class="err"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="bCreate">🎓 إصدار الرابط الآن</button>
+      </div>
+
+      <!-- نتيجة الإصدار الفوري -->
+      <div id="createdBox" class="banner hidden" style="margin-top:16px;text-align:right">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <b style="color:var(--green);font-size:1.05rem">✅ تم إصدار الشهادتين لـ: <span id="cName"></span></b>
+            <div class="muted" id="cUrlText" dir="ltr" style="text-align:right;word-break:break-all;margin-top:4px"></div>
+          </div>
+          <div class="row">
+            <button class="btn sm" id="bCopyNew">📋 نسخ الرابط</button>
+            <a class="btn sm" id="bWaNew" target="_blank" style="background:#25D366">💬 إرسال واتساب</a>
+            <a class="btn sm gold" id="bOpenNew" target="_blank">👁 عرض الشهادتين</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- الإحصائيات -->
+    <div class="kpis" id="kpis" style="margin:14px 0"></div>
+
+    <!-- قائمة الشهادات الصادرة -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <input id="search" placeholder="بحث بالاسم..." style="max-width:340px">
+        <div class="row">
+          <button class="btn sm light" id="btnRefresh">🔄 تحديث</button>
+          <button class="btn sm gold" id="btnXlsx">⬇ تصدير Excel</button>
+        </div>
+      </div>
+      <p class="muted" id="pCount"></p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الاسم</th>
+              <th>الجنس</th>
+              <th>التاريخ</th>
+              <th>إجراءات سريعة</th>
+            </tr>
+          </thead>
+          <tbody id="pList"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="common.js"></script>
+<script>
+let rows = [], lastUrl = '';
+
+function waLink(r) {
+  const prefix = r.gender === 'female' ? 'الأستاذة' : 'الأستاذ';
+  const msg = `السلام عليكم ورحمة الله وبركاته\nحياكم الله ${prefix} ${r.full_name} 🌿\n\nيسعدنا إرسال شهادتي الشكر والوفاء الخاصة بكم، يمكنكم عرضهما وتحميلهما من الرابط التالي:\n${verifyUrl(r.id)}\n\nولمتابعة دوراتنا عبر منصة الأكاديمية:\n${LINKS.academy}`;
+  return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+}
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    $('#login').classList.remove('hidden');
+    $('#app').classList.add('hidden');
+    return;
+  }
+  $('#who').textContent = session.user.email;
+  $('#login').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  loadAll();
+}
+
+$('#lBtn').onclick = async () => {
+  $('#lErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({
+    email: $('#lEmail').value.trim(),
+    password: $('#lPass').value,
+  });
+  if (error) return $('#lErr').textContent = 'بيانات الدخول غير صحيحة';
+  boot();
+};
+$('#togglePass').onclick = () => {
+  const p = $('#lPass');
+  p.type = p.type === 'password' ? 'text' : 'password';
+  $('#togglePass').textContent = p.type === 'password' ? 'إظهار' : 'إخفاء';
+  p.focus();
+};
+$('#lPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lBtn').click(); });
+$('#btnOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('#btnPass').onclick = async () => {
+  const p = prompt('اكتب كلمة المرور الجديدة (8 أحرف على الأقل):');
+  if (!p) return;
+  if (p.length < 8) return alert('قصيرة جداً');
+  const { error } = await sb.auth.updateUser({ password: p });
+  alert(error ? 'حدث خطأ: ' + error.message : 'تم تغيير كلمة المرور');
+};
+
+async function createCert() {
+  const full_name = $('#fName').value.trim().replace(/\s+/g, ' ');
+  const gender = document.querySelector('input[name="gender"]:checked')?.value || 'male';
+  if (full_name.length < 3) return $('#fErr').textContent = 'فضلاً اكتب الاسم بشكل صحيح (3 أحرف على الأقل).';
+
+  $('#fErr').textContent = '';
+  const btn = $('#bCreate');
+  btn.disabled = true;
+  btn.textContent = 'جاري الإصدار...';
+
+  const { data, error } = await sb
+    .from('thanks_certificates')
+    .insert({ full_name, gender })
+    .select()
+    .single();
+
+  btn.disabled = false;
+  btn.textContent = '🎓 إصدار الرابط الآن';
+
+  if (error || !data) {
+    return $('#fErr').textContent = error?.message || 'حدث خطأ أثناء الإصدار.';
+  }
+
+  rows.unshift(data);
+  renderKPIs();
+  renderTable();
+
+  lastUrl = verifyUrl(data.id);
+  $('#cName').textContent = `${data.gender === 'female' ? 'الأستاذة' : 'الأستاذ'} ${data.full_name}`;
+  $('#cUrlText').textContent = lastUrl;
+  $('#bOpenNew').href = lastUrl;
+  $('#bWaNew').href = waLink(data);
+  $('#createdBox').classList.remove('hidden');
+
+  $('#fName').value = '';
+  $('#fName').focus();
+}
+
+$('#bCreate').onclick = createCert;
+$('#fName').addEventListener('keydown', e => { if (e.key === 'Enter') createCert(); });
+
+$('#bCopyNew').onclick = async () => {
+  if (!lastUrl) return;
+  await navigator.clipboard.writeText(lastUrl).catch(() => {});
+  $('#bCopyNew').textContent = '✅ تم النسخ';
+  setTimeout(() => ($('#bCopyNew').textContent = '📋 نسخ الرابط'), 1800);
+};
+
+async function loadAll() {
+  const { data, error } = await sb
+    .from('thanks_certificates')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error || !data) return alert('ليس لديك صلاحية الوصول.');
+  rows = data;
+  renderKPIs();
+  renderTable();
+}
+
+function renderKPIs() {
+  const total = rows.length;
+  const males = rows.filter(r => r.gender === 'male').length;
+  const females = rows.filter(r => r.gender === 'female').length;
+  $('#kpis').innerHTML = `
+    <div class="kpi"><b>${total}</b><span>إجمالي الشهادات</span></div>
+    <div class="kpi"><b>${males}</b><span>الذكور (الأستاذ)</span></div>
+    <div class="kpi"><b>${females}</b><span>الإناث (الأستاذة)</span></div>
+  `;
+}
+
+window.copyOne = async (id, btn) => {
+  await navigator.clipboard.writeText(verifyUrl(id)).catch(() => {});
+  const old = btn.textContent;
+  btn.textContent = '✅ نُسخ';
+  setTimeout(() => (btn.textContent = old), 1500);
+};
+
+window.delRow = async (id) => {
+  if (!confirm('هل أنت متأكد من حذف هذه الشهادة نهائياً؟')) return;
+  const { error } = await sb.from('thanks_certificates').delete().eq('id', id);
+  if (error) return alert('تعذر الحذف: ' + error.message);
+  rows = rows.filter(r => r.id !== id);
+  renderKPIs();
+  renderTable();
+};
+
+function renderTable() {
+  const q = ($('#search').value || '').trim().toLowerCase();
+  const list = q ? rows.filter(r => (r.full_name || '').toLowerCase().includes(q)) : rows;
+  $('#pCount').textContent = `المعروض: ${list.length} من ${rows.length}`;
+  $('#pList').innerHTML = list.map(r => `<tr>
+    <td>${r.cert_no}</td>
+    <td><b>${esc(r.full_name)}</b></td>
+    <td>${r.gender === 'female' ? 'أنثى (الأستاذة)' : 'ذكر (الأستاذ)'}</td>
+    <td>${fmtDate(r.created_at)}</td>
+    <td class="row">
+      <button class="btn sm light" onclick="copyOne('${r.id}', this)">📋 نسخ</button>
+      <a class="btn sm" href="${waLink(r)}" target="_blank" style="background:#25D366">💬 واتساب</a>
+      <a class="btn sm gold" href="${verifyUrl(r.id)}" target="_blank">👁 عرض</a>
+      <button class="btn sm danger" onclick="delRow('${r.id}')">حذف</button>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center">لا توجد شهادات بعد.</td></tr>';
+}
+
+$('#search').oninput = renderTable;
+$('#btnRefresh').onclick = loadAll;
+
+$('#btnXlsx').onclick = () => {
+  const data = rows.map(r => ({
+    'رقم الشهادة': r.cert_no,
+    'الاسم': r.full_name,
+    'الجنس': r.gender === 'female' ? 'أنثى' : 'ذكر',
+    'تاريخ الإصدار': fmtDate(r.created_at),
+    'رابط الشهادتين': verifyUrl(r.id),
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'الشهادات');
+  XLSX.writeFile(wb, `شهادات_الشكر_الفورية_${fmtDate()}.xlsx`);
+};
+
+boot();
+</script>
+</body>
+</html>
