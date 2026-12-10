@@ -68,7 +68,25 @@
     <div id="tab-people" class="card">
       <div class="row noprint" style="justify-content:space-between">
         <input id="search" placeholder="بحث بالاسم أو الجوال..." style="max-width:320px">
-        <div class="row"><button class="btn sm" id="xlsx">⬇ تصدير Excel</button><button class="btn sm gold" id="zipCerts">⬇ تحميل كل الشهادات PDF</button></div>
+        <div class="row">
+          <button class="btn sm" id="btnAddPerson">＋ إضافة مشارك يدوياً</button>
+          <button class="btn sm" id="xlsx">⬇ تصدير Excel</button>
+          <button class="btn sm gold" id="zipCerts">⬇ تحميل كل الشهادات PDF</button>
+        </div>
+      </div>
+      <div id="addPersonBox" class="qedit hidden noprint" style="margin:12px 0">
+        <h3 style="margin:0 0 8px;color:var(--green)">إضافة مشارك وإصدار شهادة (حتى لو الرابط مغلق)</h3>
+        <div class="grid2">
+          <div><label class="req">الاسم الرباعي (كما سيظهر في الشهادة)</label><input id="apName" maxlength="80"></div>
+          <div><label class="req">رقم الجوال</label><input id="apPhone" type="tel" inputmode="numeric" dir="ltr" placeholder="05xxxxxxxx" maxlength="18"></div>
+          <div><label>البريد الإلكتروني <span class="muted">(اختياري)</span></label><input id="apEmail" type="email" dir="ltr" maxlength="120"></div>
+          <div><label>جهة العمل <span class="muted">(اختياري)</span></label><input id="apOrg" maxlength="150"></div>
+        </div>
+        <div id="apErr" class="err"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn sm" id="apSave">💾 حفظ وإصدار الشهادة</button>
+          <button class="btn sm light" id="apCancel">إلغاء</button>
+        </div>
       </div>
       <p class="muted" id="pCount"></p>
       <div class="tbl-wrap"><table><thead><tr><th>#</th><th>الاسم</th><th>الجوال</th><th>البريد</th><th>الجهة</th><th>الاختبار</th><th>التاريخ</th><th></th></tr></thead><tbody id="pList"></tbody></table></div>
@@ -196,6 +214,33 @@ async function approveCert(id) {
   renderPeople();
 }
 $('#search').oninput = renderPeople;
+
+$('#btnAddPerson').onclick = () => {
+  $('#addPersonBox').classList.toggle('hidden');
+  $('#apErr').textContent = '';
+  $('#apName').focus();
+};
+$('#apCancel').onclick = () => $('#addPersonBox').classList.add('hidden');
+$('#apSave').onclick = async () => {
+  const name = $('#apName').value.trim().replace(/\s+/g, ' ');
+  const phone = $('#apPhone').value.replace(/\D/g, '');
+  const email = $('#apEmail').value.trim();
+  const org = $('#apOrg').value.trim();
+  if (name.length < 3) return $('#apErr').textContent = 'فضلاً اكتب الاسم.';
+  if (phone.length < 8) return $('#apErr').textContent = 'فضلاً اكتب رقم جوال صحيح.';
+  $('#apErr').textContent = '';
+  $('#apSave').disabled = true;
+  const { data, error } = await sb.from('responses').insert({
+    course_id: cur.id, full_name: name, phone, email, org, answers: {}, notes: 'إضافة يدوية من الإدارة', is_late: false, cert_approved: true,
+  }).select().single();
+  $('#apSave').disabled = false;
+  if (error) return $('#apErr').textContent = error.code === '23505' ? 'هذا الرقم مسجل بالفعل في هذه الدورة.' : error.message;
+  people.push(data);
+  renderPeople(); loadCourses();
+  $('#apName').value = $('#apPhone').value = $('#apEmail').value = $('#apOrg').value = '';
+  $('#addPersonBox').classList.add('hidden');
+  alert('تمت الإضافة بنجاح ✓ يمكنك الآن تحميل الشهادة أو يمكن للمتدرب استرجاعها برقم جواله.');
+};
 
 const certData = p => ({ id: p.id, name: p.full_name, title: cur.title, trainer: cur.trainer, duration: cur.duration, course_date: cur.course_date, issued: p.created_at });
 async function certOf(id) { const p = people.find(x => x.id === id); downloadPDF(await renderCertificate(certData(p)), p.full_name); }
