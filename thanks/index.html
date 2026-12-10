@@ -41,25 +41,51 @@
       </div>
     </div>
 
-    <!-- إصدار سريع بالاسم والجنس فقط -->
+    <!-- إصدار سريع (اسم واحد أو عدة أسماء دفعة واحدة) -->
     <div class="card">
-      <h2>⚡ إصدار شهادتين جديدتين فوراً</h2>
-      <div class="grid2" style="align-items:end">
-        <div>
-          <label class="req" for="fName">الاسم (كما سيظهر في الشهادتين)</label>
-          <input id="fName" type="text" maxlength="150" placeholder="اكتب الاسم هنا واضغط Enter..." autofocus>
-        </div>
-        <div>
-          <label class="req">الجنس</label>
-          <div class="opts" style="margin-top:0">
-            <label><input type="radio" name="gender" value="male" checked> ذكر (الأستاذ)</label>
-            <label><input type="radio" name="gender" value="female"> أنثى (الأستاذة)</label>
-          </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <h2 style="margin:0">⚡ إصدار شهادات جديدة</h2>
+        <div class="row">
+          <button type="button" class="btn sm" id="tabSingle">اسم واحد</button>
+          <button type="button" class="btn sm light" id="tabBulk">عدة أسماء دفعة واحدة</button>
         </div>
       </div>
-      <div id="fErr" class="err"></div>
-      <div class="row" style="margin-top:14px">
-        <button class="btn" id="bCreate">🎓 إصدار الرابط الآن</button>
+
+      <!-- وضع الاسم الواحد -->
+      <div id="boxSingle">
+        <div class="grid2" style="align-items:end">
+          <div>
+            <label class="req" for="fName">الاسم (كما سيظهر في الشهادتين)</label>
+            <input id="fName" type="text" maxlength="150" placeholder="اكتب الاسم هنا واضغط Enter..." autofocus>
+          </div>
+          <div>
+            <label class="req">الجنس</label>
+            <div class="opts" style="margin-top:0">
+              <label><input type="radio" name="gender" value="male" checked> ذكر (الأستاذ)</label>
+              <label><input type="radio" name="gender" value="female"> أنثى (الأستاذة)</label>
+            </div>
+          </div>
+        </div>
+        <div id="fErr" class="err"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="bCreate">🎓 إصدار الرابط الآن</button>
+        </div>
+      </div>
+
+      <!-- وضع عدة أسماء دفعة واحدة -->
+      <div id="boxBulk" class="hidden">
+        <label class="req" for="fBulkNames">الأسماء (كل اسم في سطر مستقل)</label>
+        <textarea id="fBulkNames" rows="6" placeholder="محمد أحمد علي&#10;خالد سعد الحربي&#10;فاطمة عبدالله - أنثى"></textarea>
+        <p class="muted" style="margin:4px 0 8px">يمكنك اختيار الجنس الافتراضي للقائمة أدناه، أو كتابة <code>- أنثى</code> أو <code>- ذكر</code> بجانب أي اسم لتحديد جنسه بشكل خاص.</p>
+        <label class="req">الجنس الافتراضي للقائمة</label>
+        <div class="opts" style="max-width:420px">
+          <label><input type="radio" name="bulkGender" value="male" checked> ذكر (الأستاذ)</label>
+          <label><input type="radio" name="bulkGender" value="female"> أنثى (الأستاذة)</label>
+        </div>
+        <div id="bErr" class="err"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="bBulkCreate">🎓 إصدار الشهادات للجميع</button>
+        </div>
       </div>
 
       <!-- نتيجة الإصدار الفوري -->
@@ -76,6 +102,14 @@
           </div>
         </div>
       </div>
+
+      <!-- نتيجة الإصدار الجماعي -->
+      <div id="bulkDoneBox" class="banner hidden" style="margin-top:16px;text-align:right">
+        <div class="row" style="justify-content:space-between">
+          <b style="color:var(--green);font-size:1.05rem" id="bulkDoneMsg"></b>
+          <button class="btn sm" id="bCopyBulkLinks">📋 نسخ كل الروابط الجديدة</button>
+        </div>
+      </div>
     </div>
 
     <!-- الإحصائيات -->
@@ -87,6 +121,7 @@
         <input id="search" placeholder="بحث بالاسم..." style="max-width:340px">
         <div class="row">
           <button class="btn sm light" id="btnRefresh">🔄 تحديث</button>
+          <button class="btn sm" id="btnAllPdf">⬇ تحميل كل الشهادات PDF</button>
           <button class="btn sm gold" id="btnXlsx">⬇ تصدير Excel</button>
         </div>
       </div>
@@ -110,6 +145,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="common.js"></script>
 <script>
@@ -199,6 +236,111 @@ async function createCert() {
 
 $('#bCreate').onclick = createCert;
 $('#fName').addEventListener('keydown', e => { if (e.key === 'Enter') createCert(); });
+
+// التبديل بين اسم واحد وعدة أسماء
+$('#tabSingle').onclick = () => {
+  $('#boxSingle').classList.remove('hidden');
+  $('#boxBulk').classList.add('hidden');
+  $('#tabSingle').className = 'btn sm';
+  $('#tabBulk').className = 'btn sm light';
+  $('#fName').focus();
+};
+$('#tabBulk').onclick = () => {
+  $('#boxBulk').classList.remove('hidden');
+  $('#boxSingle').classList.add('hidden');
+  $('#tabBulk').className = 'btn sm';
+  $('#tabSingle').className = 'btn sm light';
+  $('#fBulkNames').focus();
+};
+
+// إصدار عدة أسماء دفعة واحدة
+let lastBulkRows = [];
+$('#bBulkCreate').onclick = async () => {
+  const defaultGender = document.querySelector('input[name="bulkGender"]:checked')?.value || 'male';
+  const rawLines = ($('#fBulkNames').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!rawLines.length) return $('#bErr').textContent = 'فضلاً اكتب اسماً واحداً على الأقل.';
+
+  const payload = [];
+  for (const line of rawLines) {
+    let gender = defaultGender;
+    let name = line;
+    if (/[-–—,|]\s*(أنثى|انثى|الأستاذة|الاستاذة|f|female)\s*$/i.test(name)) {
+      gender = 'female';
+      name = name.replace(/[-–—,|]\s*(أنثى|انثى|الأستاذة|الاستاذة|f|female)\s*$/i, '').trim();
+    } else if (/[-–—,|]\s*(ذكر|الأستاذ|الاستاذ|m|male)\s*$/i.test(name)) {
+      gender = 'male';
+      name = name.replace(/[-–—,|]\s*(ذكر|الأستاذ|الاستاذ|m|male)\s*$/i, '').trim();
+    }
+    name = name.replace(/\s+/g, ' ');
+    if (name.length >= 3 && name.length <= 150) {
+      payload.push({ full_name: name, gender });
+    }
+  }
+  if (!payload.length) return $('#bErr').textContent = 'لم يتم العثور على أسماء صالحة (3 أحرف على الأقل لكل اسم).';
+
+  $('#bErr').textContent = '';
+  const btn = $('#bBulkCreate');
+  btn.disabled = true;
+  btn.textContent = `جاري إصدار ${payload.length} شهادة...`;
+
+  const { data, error } = await sb.from('thanks_certificates').insert(payload).select();
+  btn.disabled = false;
+  btn.textContent = '🎓 إصدار الشهادات للجميع';
+
+  if (error || !data) return $('#bErr').textContent = error?.message || 'حدث خطأ أثناء الإصدار الجماعي.';
+
+  lastBulkRows = data;
+  rows = [...data.reverse(), ...rows];
+  renderKPIs();
+  renderTable();
+  $('#fBulkNames').value = '';
+  $('#createdBox').classList.add('hidden');
+  $('#bulkDoneMsg').textContent = `✅ تم إصدار الشهادتين لـ ${data.length} اسماً بنجاح!`;
+  $('#bulkDoneBox').classList.remove('hidden');
+};
+
+$('#bCopyBulkLinks').onclick = async () => {
+  if (!lastBulkRows.length) return;
+  const text = lastBulkRows.map(r => `${r.gender === 'female' ? 'الأستاذة' : 'الأستاذ'} ${r.full_name}: ${verifyUrl(r.id)}`).join('\n');
+  await navigator.clipboard.writeText(text).catch(() => {});
+  $('#bCopyBulkLinks').textContent = '✅ تم نسخ كل الروابط';
+  setTimeout(() => ($('#bCopyBulkLinks').textContent = '📋 نسخ كل الروابط الجديدة'), 2000);
+};
+
+// تحميل كل الشهادات في ملف PDF واحد
+$('#btnAllPdf').onclick = async () => {
+  if (!rows.length) return alert('لا توجد شهادات لتحميلها.');
+  const btn = $('#btnAllPdf');
+  const oldTxt = btn.textContent;
+  btn.disabled = true;
+  try {
+    const { jsPDF } = window.jspdf;
+    let pdf = null;
+    for (let i = 0; i < rows.length; i++) {
+      btn.textContent = `جاري التجهيز (${i + 1} / ${rows.length})...`;
+      const r = rows[i];
+      const [cvIqra, cvWafa] = await Promise.all([
+        renderIqraCertificate(r),
+        renderWafaCertificate(r),
+      ]);
+      for (const cv of [cvIqra, cvWafa]) {
+        if (!pdf) {
+          pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [cv.width, cv.height], hotfixes: ['px_scaling'] });
+        } else {
+          pdf.addPage([cv.width, cv.height], 'landscape');
+        }
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, cv.width, cv.height);
+      }
+    }
+    btn.textContent = 'جاري حفظ الملف...';
+    pdf.save(`كل_شهادات_الشكر_${fmtDate()}.pdf`);
+  } catch (e) {
+    alert('حدث خطأ أثناء إنشاء ملف PDF: ' + (e.message || e));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldTxt;
+  }
+};
 
 $('#bCopyNew').onclick = async () => {
   if (!lastUrl) return;
