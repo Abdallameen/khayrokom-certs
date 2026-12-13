@@ -122,6 +122,7 @@
         <div class="row">
           <button class="btn sm light" id="btnRefresh">🔄 تحديث</button>
           <button class="btn sm" id="btnAllPdf">⬇ تحميل كل الشهادات PDF</button>
+          <button class="btn sm" id="btnStickersPdf" style="background:#7a3e1d">🏷️ تحميل ملصقات التكريم A5 (PDF)</button>
           <button class="btn sm gold" id="btnXlsx">⬇ تصدير Excel</button>
         </div>
       </div>
@@ -130,6 +131,7 @@
         <table>
           <thead>
             <tr>
+              <th style="width:95px"><label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="chkAllStickers" checked style="width:auto"> ملصق A5</label></th>
               <th>#</th>
               <th>الاسم</th>
               <th>الجنس</th>
@@ -150,7 +152,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="common.js"></script>
 <script>
-let rows = [], lastUrl = '';
+let rows = [], lastUrl = '', excludedStickers = new Set();
 
 function waLink(r) {
   const prefix = r.gender === 'female' ? 'الأستاذة' : 'الأستاذ';
@@ -387,11 +389,49 @@ window.delRow = async (id) => {
   renderTable();
 };
 
+window.toggleSticker = (id, checked) => {
+  if (checked) excludedStickers.delete(id);
+  else excludedStickers.add(id);
+  updateStickerHeaderChk();
+};
+
+function updateStickerHeaderChk() {
+  const chk = $('#chkAllStickers');
+  if (!chk) return;
+  const selectedCount = rows.filter(r => !excludedStickers.has(r.id)).length;
+  chk.checked = rows.length > 0 && selectedCount === rows.length;
+  chk.indeterminate = selectedCount > 0 && selectedCount < rows.length;
+}
+
+$('#chkAllStickers').onchange = (e) => {
+  if (e.target.checked) excludedStickers.clear();
+  else rows.forEach(r => excludedStickers.add(r.id));
+  renderTable();
+};
+
+window.dlOneSticker = async (id, btn) => {
+  const r = rows.find(x => x.id === id);
+  if (!r) return;
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    const cv = await renderHonorStickerA5(r);
+    downloadStickerA5PDF(cv, `ملصق_تكريم_A5_${r.full_name}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+};
+
 function renderTable() {
   const q = ($('#search').value || '').trim().toLowerCase();
   const list = q ? rows.filter(r => (r.full_name || '').toLowerCase().includes(q)) : rows;
-  $('#pCount').textContent = `المعروض: ${list.length} من ${rows.length}`;
+  const selectedCount = rows.filter(r => !excludedStickers.has(r.id)).length;
+  $('#pCount').textContent = `المعروض: ${list.length} من ${rows.length} • المحدد لملصق التكريم: ${selectedCount}`;
+  updateStickerHeaderChk();
   $('#pList').innerHTML = list.map(r => `<tr>
+    <td style="text-align:center"><input type="checkbox" ${excludedStickers.has(r.id) ? '' : 'checked'} onchange="toggleSticker('${r.id}', this.checked)" style="width:18px;height:18px;cursor:pointer"></td>
     <td>${r.cert_no}</td>
     <td><b>${esc(r.full_name)}</b></td>
     <td>${r.gender === 'female' ? 'أنثى (الأستاذة)' : 'ذكر (الأستاذ)'}</td>
@@ -400,10 +440,37 @@ function renderTable() {
       <button class="btn sm light" onclick="copyOne('${r.id}', this)">📋 نسخ</button>
       <a class="btn sm" href="${waLink(r)}" target="_blank" style="background:#25D366">💬 واتساب</a>
       <a class="btn sm gold" href="${verifyUrl(r.id)}" target="_blank">👁 عرض</a>
+      <button class="btn sm" style="background:#7a3e1d" onclick="dlOneSticker('${r.id}', this)">🏷️ ملصق A5</button>
       <button class="btn sm danger" onclick="delRow('${r.id}')">حذف</button>
     </td>
-  </tr>`).join('') || '<tr><td colspan="5" style="text-align:center">لا توجد شهادات بعد.</td></tr>';
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center">لا توجد شهادات بعد.</td></tr>';
 }
+
+// تحميل ملصقات التكريم المحددة في ملف PDF واحد بحجم A5 عمودي
+$('#btnStickersPdf').onclick = async () => {
+  const selected = rows.filter(r => !excludedStickers.has(r.id));
+  if (!selected.length) return alert('لم يتم تحديد أي اسم لملصق التكريم.');
+  const btn = $('#btnStickersPdf');
+  const oldTxt = btn.textContent;
+  btn.disabled = true;
+  try {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
+    for (let i = 0; i < selected.length; i++) {
+      btn.textContent = `جاري تجهيز الملصقات (${i + 1} / ${selected.length})...`;
+      if (i > 0) pdf.addPage('a5', 'portrait');
+      const cv = await renderHonorStickerA5(selected[i]);
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 148, 210);
+    }
+    btn.textContent = 'جاري حفظ الملف...';
+    pdf.save(`ملصقات_التكريم_A5_${fmtDate()}.pdf`);
+  } catch (e) {
+    alert('حدث خطأ أثناء إنشاء ملف الملصقات: ' + (e.message || e));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldTxt;
+  }
+};
 
 $('#search').oninput = renderTable;
 $('#btnRefresh').onclick = loadAll;

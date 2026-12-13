@@ -188,6 +188,231 @@ function downloadPDF(cv, filename) {
   pdf.save(`${filename}.pdf`);
 }
 
+/**
+ * ملصق التكريم — مقاس A5 عمودي (148mm × 210mm) بدقة 300 DPI (1748 × 2480)
+ * يطابق تصميم الملصق المرفق مع التعديلات المطلوبة:
+ * - العنوان: إقراء مقرئ
+ * - التاريخ: 29 / 6 / 1448 هـ
+ * - الاسم المتغير باللون الأحمر في الأسفل
+ */
+async function renderHonorStickerA5(cert) {
+  await Promise.all([
+    document.fonts.load('800 120px Cairo'),
+    document.fonts.load('700 64px Cairo'),
+    document.fonts.load('600 44px Cairo'),
+  ]).catch(() => {});
+
+  const W = 1748, H = 2480, cx = W / 2;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  // خلفية بيضاء نقية للطباعة
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  // دالة رسم الأقواس الزخرفية (أخضر داكن + ذهبي) أعلى وأسفل الملصق
+  function drawCornerArcs(yTop, flipY) {
+    ctx.save();
+    if (flipY) {
+      ctx.translate(0, yTop);
+      ctx.scale(1, -1);
+      ctx.translate(0, -yTop);
+    }
+    // قوس يمين أخضر داكن
+    ctx.beginPath();
+    ctx.moveTo(W - 90, yTop + 175);
+    ctx.quadraticCurveTo(W - 220, yTop + 60, W - 460, yTop + 18);
+    ctx.lineTo(W - 430, yTop + 55);
+    ctx.quadraticCurveTo(W - 230, yTop + 95, W - 90, yTop + 210);
+    ctx.closePath();
+    ctx.fillStyle = '#18422a';
+    ctx.fill();
+
+    // قوس يمين ذهبي
+    ctx.beginPath();
+    ctx.moveTo(W - 90, yTop + 210);
+    ctx.quadraticCurveTo(W - 240, yTop + 105, W - 510, yTop + 50);
+    ctx.lineTo(W - 490, yTop + 76);
+    ctx.quadraticCurveTo(W - 245, yTop + 130, W - 90, yTop + 235);
+    ctx.closePath();
+    ctx.fillStyle = '#d4af37';
+    ctx.fill();
+
+    // قوس يسار أخضر داكن
+    ctx.beginPath();
+    ctx.moveTo(90, yTop + 175);
+    ctx.quadraticCurveTo(220, yTop + 60, 460, yTop + 18);
+    ctx.lineTo(430, yTop + 55);
+    ctx.quadraticCurveTo(230, yTop + 95, 90, yTop + 210);
+    ctx.closePath();
+    ctx.fillStyle = '#18422a';
+    ctx.fill();
+
+    // قوس يسار ذهبي
+    ctx.beginPath();
+    ctx.moveTo(90, yTop + 210);
+    ctx.quadraticCurveTo(240, yTop + 105, 510, yTop + 50);
+    ctx.lineTo(490, yTop + 76);
+    ctx.quadraticCurveTo(245, yTop + 130, 90, yTop + 235);
+    ctx.closePath();
+    ctx.fillStyle = '#d4af37';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // الأقواس العلوية
+  drawCornerArcs(130, false);
+
+  // شريط ذهبي علوي: "هدايا المشاركون في النجاح"
+  const ribW = 1040, ribH = 118, ribX = cx - ribW / 2, ribY = 235;
+  // أطراف الشريط
+  ctx.fillStyle = '#b89225';
+  ctx.beginPath();
+  ctx.moveTo(ribX - 75, ribY + 24);
+  ctx.lineTo(ribX + 20, ribY + 24);
+  ctx.lineTo(ribX + 20, ribY + ribH + 14);
+  ctx.lineTo(ribX - 75, ribY + ribH + 14);
+  ctx.lineTo(ribX - 38, ribY + ribH / 2 + 19);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(ribX + ribW + 75, ribY + 24);
+  ctx.lineTo(ribX + ribW - 20, ribY + 24);
+  ctx.lineTo(ribX + ribW - 20, ribY + ribH + 14);
+  ctx.lineTo(ribX + ribW + 75, ribY + ribH + 14);
+  ctx.lineTo(ribX + ribW + 38, ribY + ribH / 2 + 19);
+  ctx.closePath();
+  ctx.fill();
+
+  // جسم الشريط الذهبي
+  const grad = ctx.createLinearGradient(ribX, ribY, ribX + ribW, ribY + ribH);
+  grad.addColorStop(0, '#e8cd72');
+  grad.addColorStop(0.5, '#f6e49e');
+  grad.addColorStop(1, '#d4af37');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(ribX, ribY, ribW, ribH, 24);
+  ctx.fill();
+  ctx.strokeStyle = '#c59d2a';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#1d3c4c';
+  ctx.font = '800 62px Cairo';
+  ctx.fillText('هدايا المشاركون في النجاح', cx, ribY + ribH / 2 + 4);
+
+  // نجمة ذهبية صغيرة أسفل الشريط
+  ctx.fillStyle = '#d4af37';
+  ctx.font = '700 44px Cairo';
+  ctx.fillText('★', cx, ribY + ribH + 46);
+
+  // العنوان الرئيسي: إقراء مقرئ
+  ctx.fillStyle = '#183645';
+  ctx.font = '800 132px Cairo';
+  ctx.fillText('إقراء مقرئ', cx, 590);
+
+  // العنوان الفرعي: خاصة بمعلمي ومعلمات خيركم
+  ctx.fillStyle = '#33691e';
+  ctx.font = '800 72px Cairo';
+  ctx.fillText('خاصة بمعلمي ومعلمات خيركم', cx, 770);
+
+  // المدرب
+  ctx.fillStyle = '#1d3c4c';
+  ctx.font = '800 62px Cairo';
+  ctx.fillText('المدرب: أ. طارق محمد مير', cx, 955);
+
+  ctx.fillStyle = '#4a5a63';
+  ctx.font = '700 44px Cairo';
+  ctx.fillText('المفرد للقراءات العشر المقرئ بالتعليم الالكتروني', cx, 1050);
+
+  // الصندوق الأوسط: القرآن نور يضيء حياتنا + ضمن مبادرة تأهيل المعلمين بجمعية خيركم
+  const boxW = 1400, boxH = 290, boxX = cx - boxW / 2, boxY = 1155;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+  ctx.fill();
+
+  // النصف السفلي الذهبي
+  ctx.fillStyle = '#c9a236';
+  ctx.beginPath();
+  ctx.roundRect(boxX + 4, boxY + 148, boxW - 8, boxH - 152, [0, 0, 12, 12]);
+  ctx.fill();
+
+  // إطار الصندوق
+  ctx.strokeStyle = '#1d3c4c';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+  ctx.stroke();
+
+  ctx.fillStyle = '#183645';
+  ctx.font = '800 76px Cairo';
+  ctx.fillText('القرآن نور يضيء حياتنا', cx, boxY + 78);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 56px Cairo';
+  ctx.fillText('ضمن مبادرة تأهيل المعلمين بجمعية خيركم', cx, boxY + 220);
+
+  // التاريخ مع أيقونة التقويم: 29 / 6 / 1448 هـ
+  const dateY = 1625;
+  const dateText = '29 / 6 / 1448 هـ';
+  ctx.font = '800 66px Cairo';
+  const dateW = ctx.measureText(dateText).width;
+  const iconSize = 68;
+  const gap = 26;
+  const totalDateW = dateW + gap + iconSize;
+  const iconX = cx + totalDateW / 2 - iconSize;
+  const iconY = dateY - iconSize / 2 - 4;
+
+  // رسم أيقونة تقويم أنيقة
+  ctx.strokeStyle = '#1d3c4c';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(iconX, iconY + 8, iconSize, iconSize - 8, 8);
+  ctx.stroke();
+  ctx.fillStyle = '#1d3c4c';
+  ctx.fillRect(iconX, iconY + 8, iconSize, 18);
+  ctx.fillRect(iconX + 16, iconY, 7, 14);
+  ctx.fillRect(iconX + iconSize - 23, iconY, 7, 14);
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 3; c++) {
+      ctx.fillRect(iconX + 12 + c * 18, iconY + 36 + r * 14, 9, 8);
+    }
+  }
+
+  ctx.fillStyle = '#183645';
+  ctx.textAlign = 'center';
+  ctx.fillText(dateText, cx - (iconSize + gap) / 2, dateY);
+
+  // الأقواس السفلية
+  drawCornerArcs(1920, true);
+
+  // الاسم المتغير في الأسفل باللون الأحمر
+  const name = cert.full_name || cert.name || '';
+  ctx.fillStyle = '#c41212';
+  fitFont(ctx, name, 800, 96, 'Cairo', 1480, 46);
+  ctx.fillText(name, cx, 2145);
+
+  return cv;
+}
+
+function downloadStickerA5PDF(cv, filename) {
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a5',
+  });
+  pdf.addImage(cv.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, 148, 210);
+  pdf.save(`${filename}.pdf`);
+}
+
 // ===== إرسال البريد عبر EmailJS =====
 async function sendCertEmail(cert, email) {
   if (!EMAILJS_CONFIG.publicKey || !EMAILJS_CONFIG.serviceId || !EMAILJS_CONFIG.templateId) {
