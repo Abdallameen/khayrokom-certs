@@ -83,7 +83,7 @@ async function renderIqraCertificate(cert) {
     document.fonts.load('700 34px Cairo'),
   ]).catch(() => {});
 
-  const img = await loadImage('template_iqra.jpg');
+  const img = await loadImage('template_iqra.jpg?v=2');
   const cv = document.createElement('canvas');
   cv.width = img.naturalWidth;
   cv.height = img.naturalHeight;
@@ -127,10 +127,13 @@ async function renderIqraCertificate(cert) {
   fitFont(ctx, line2, 800, 34, 'Cairo', 820, 22);
   ctx.fillText(line2, cx, 476);
 
-  // QR للتحقق
-  if (cert.id) {
-    drawQR(ctx, verifyUrl(cert.id), 95, 735, 110);
-  }
+  // سطر الدعاء (ينفع به / ينفع بها)
+  const line3 = isFemale
+    ? 'سائلاً المولى عز وجل أن ينفع بها الإسلام والمسلمين'
+    : 'سائلاً المولى عز وجل أن ينفع به الإسلام والمسلمين';
+  ctx.fillStyle = '#787878';
+  fitFont(ctx, line3, 600, 32, 'Cairo', 900, 20);
+  ctx.fillText(line3, cx, 572);
 
   return cv;
 }
@@ -159,11 +162,6 @@ async function renderWafaCertificate(cert) {
   ctx.fillStyle = '#7c6340';
   fitFont(ctx, name, 800, 78, 'Cairo', 1020, 36);
   ctx.fillText(name, cx, 854);
-
-  // QR للتحقق
-  if (cert.id) {
-    drawQR(ctx, verifyUrl(cert.id), 195, 1435, 175);
-  }
 
   return cv;
 }
