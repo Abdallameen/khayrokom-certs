@@ -123,6 +123,7 @@
           <button class="btn sm light" id="btnRefresh">🔄 تحديث</button>
           <button class="btn sm" id="btnAllPdf">⬇ تحميل كل الشهادات PDF</button>
           <button class="btn sm" id="btnStickersPdf" style="background:#7a3e1d">🏷️ تحميل ملصقات التكريم A5 (PDF)</button>
+          <button class="btn sm" id="btnBlankA4" style="background:#455a64">🖨️ ورقة A4 (ملصقين بدون أسماء)</button>
           <button class="btn sm gold" id="btnXlsx">⬇ تصدير Excel</button>
         </div>
       </div>
@@ -466,6 +467,33 @@ $('#btnStickersPdf').onclick = async () => {
     pdf.save(`ملصقات_التكريم_A5_${fmtDate()}.pdf`);
   } catch (e) {
     alert('حدث خطأ أثناء إنشاء ملف الملصقات: ' + (e.message || e));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldTxt;
+  }
+};
+
+// تحميل ورقة A4 أفقية تحتوي على ملصقين جنب بعض بدون أسماء (جاهزة للطباعة والقص)
+$('#btnBlankA4').onclick = async () => {
+  const btn = $('#btnBlankA4');
+  const oldTxt = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'جاري التجهيز...';
+  try {
+    const cv = await renderHonorStickerA5({ full_name: '' });
+    const imgData = cv.toDataURL('image/jpeg', 0.94);
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }); // 297 x 210 mm
+    pdf.addImage(imgData, 'JPEG', 0, 0, 148.5, 210);
+    pdf.addImage(imgData, 'JPEG', 148.5, 0, 148.5, 210);
+    // خط قص خفيف جداً في المنتصف
+    pdf.setDrawColor(210, 210, 210);
+    pdf.setLineWidth(0.2);
+    pdf.setLineDashPattern([3, 3], 0);
+    pdf.line(148.5, 0, 148.5, 210);
+    pdf.save(`ملصقين_تكريم_بدون_اسماء_A4.pdf`);
+  } catch (e) {
+    alert('حدث خطأ: ' + (e.message || e));
   } finally {
     btn.disabled = false;
     btn.textContent = oldTxt;
