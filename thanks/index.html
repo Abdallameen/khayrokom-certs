@@ -5,7 +5,7 @@
 <title>إصدار شهادات الشكر الفورية — لوحة المشرف</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -410,18 +410,56 @@ $('#chkAllStickers').onchange = (e) => {
   renderTable();
 };
 
-window.dlOneSticker = async (id, btn) => {
+window.toggleDlMenu = (e, btn) => {
+  e.stopPropagation();
+  const wrap = btn.closest('.dl-wrap');
+  const wasOpen = wrap.classList.contains('open');
+  document.querySelectorAll('.dl-wrap.open').forEach(x => x.classList.remove('open'));
+  if (!wasOpen) wrap.classList.add('open');
+};
+document.addEventListener('click', () => {
+  document.querySelectorAll('.dl-wrap.open').forEach(x => x.classList.remove('open'));
+});
+
+window.dlPerson = async (id, type, btn) => {
   const r = rows.find(x => x.id === id);
   if (!r) return;
-  const old = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = '...';
+  const wrap = btn.closest('.dl-wrap');
+  const mainBtn = wrap.querySelector('.dl-trigger');
+  wrap.classList.remove('open');
+  const old = mainBtn.textContent;
+  mainBtn.disabled = true;
+  mainBtn.textContent = 'جاري...';
   try {
-    const cv = await renderHonorStickerA5(r);
-    downloadStickerA5PDF(cv, `ملصق_تكريم_A5_${r.full_name}`);
+    if (type === 'iqra') {
+      const cv = await renderIqraCertificate(r);
+      downloadPDF(cv, `شهادة_إقراء_مقرئ_${r.full_name}`);
+    } else if (type === 'wafa') {
+      const cv = await renderWafaCertificate(r);
+      downloadPDF(cv, `شهادة_وفاء_${r.full_name}`);
+    } else if (type === 'sticker') {
+      const cv = await renderHonorStickerA5(r);
+      downloadStickerA5PDF(cv, `ملصق_تكريم_A5_${r.full_name}`);
+    } else if (type === 'all3') {
+      const [cvIqra, cvWafa, cvSticker] = await Promise.all([
+        renderIqraCertificate(r),
+        renderWafaCertificate(r),
+        renderHonorStickerA5(r),
+      ]);
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [cvIqra.width, cvIqra.height], hotfixes: ['px_scaling'] });
+      pdf.addImage(cvIqra.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, cvIqra.width, cvIqra.height);
+      pdf.addPage([cvWafa.width, cvWafa.height], 'landscape');
+      pdf.addImage(cvWafa.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, cvWafa.width, cvWafa.height);
+      pdf.addPage([cvSticker.width, cvSticker.height], 'portrait');
+      pdf.addImage(cvSticker.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, cvSticker.width, cvSticker.height);
+      pdf.save(`ملف_الشهادات_الكامل_${r.full_name}.pdf`);
+    }
+  } catch (err) {
+    alert('حدث خطأ أثناء التحميل: ' + (err.message || err));
   } finally {
-    btn.disabled = false;
-    btn.textContent = old;
+    mainBtn.disabled = false;
+    mainBtn.textContent = old;
   }
 };
 
@@ -441,7 +479,16 @@ function renderTable() {
       <button class="btn sm light" onclick="copyOne('${r.id}', this)">📋 نسخ</button>
       <a class="btn sm" href="${waLink(r)}" target="_blank" style="background:#25D366">💬 واتساب</a>
       <a class="btn sm gold" href="${verifyUrl(r.id)}" target="_blank">👁 عرض</a>
-      <button class="btn sm" style="background:#7a3e1d" onclick="dlOneSticker('${r.id}', this)">🏷️ ملصق A5</button>
+      <div class="dl-wrap">
+        <button class="btn sm dl-trigger" style="background:#7a3e1d" onclick="toggleDlMenu(event, this)">⬇ تحميل ▾</button>
+        <div class="dl-menu">
+          <button onclick="dlPerson('${r.id}', 'all3', this)">📦 الـ 3 أنواع معاً (PDF)</button>
+          <hr>
+          <button onclick="dlPerson('${r.id}', 'iqra', this)">📜 شهادة إقراء مقرئ</button>
+          <button onclick="dlPerson('${r.id}', 'wafa', this)">🏅 شهادة وفاء</button>
+          <button onclick="dlPerson('${r.id}', 'sticker', this)">🏷️ ملصق التكريم A5</button>
+        </div>
+      </div>
       <button class="btn sm danger" onclick="delRow('${r.id}')">حذف</button>
     </td>
   </tr>`).join('') || '<tr><td colspan="6" style="text-align:center">لا توجد شهادات بعد.</td></tr>';
