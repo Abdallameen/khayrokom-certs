@@ -51,6 +51,28 @@
         </div>
       </div>
 
+      <!-- إعدادات الدورة ولون شهادة الوفاء (تُطبق على الإصدار الفردي والجماعي) -->
+      <div class="grid2" style="margin-bottom:10px;padding:12px;background:#faf8f0;border:1px solid #e6e0cc;border-radius:10px">
+        <div>
+          <label for="fProgram" style="margin-top:0">اسم الدورة / المبادرة <span class="muted">(اختياري — لشهادة الوفاء)</span></label>
+          <input id="fProgram" type="text" maxlength="120" placeholder="مثال: دورة إقراء مقرئ">
+        </div>
+        <div class="grid2" style="gap:10px">
+          <div>
+            <label for="fDate" style="margin-top:0">التاريخ <span class="muted">(اختياري)</span></label>
+            <input id="fDate" type="text" maxlength="40" placeholder="29 / 6 / 1448 هـ">
+          </div>
+          <div>
+            <label for="fTheme" style="margin-top:0">لون شهادة الوفاء</label>
+            <select id="fTheme">
+              <option value="gold">🟡 الذهبي الكلاسيكي</option>
+              <option value="emerald">🟢 الأخضر الزمردي</option>
+              <option value="navy">🔵 الكحلي الفاخر</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
       <!-- وضع الاسم الواحد -->
       <div id="boxSingle">
         <div class="grid2" style="align-items:end">
@@ -151,7 +173,7 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 let rows = [], lastUrl = '', excludedStickers = new Set();
 
@@ -202,6 +224,9 @@ $('#btnPass').onclick = async () => {
 async function createCert() {
   const full_name = $('#fName').value.trim().replace(/\s+/g, ' ');
   const gender = document.querySelector('input[name="gender"]:checked')?.value || 'male';
+  const program_name = ($('#fProgram').value || '').trim() || null;
+  const program_date = ($('#fDate').value || '').trim() || null;
+  const theme = $('#fTheme').value || 'gold';
   if (full_name.length < 3) return $('#fErr').textContent = 'فضلاً اكتب الاسم بشكل صحيح (3 أحرف على الأقل).';
 
   $('#fErr').textContent = '';
@@ -211,7 +236,7 @@ async function createCert() {
 
   const { data, error } = await sb
     .from('thanks_certificates')
-    .insert({ full_name, gender })
+    .insert({ full_name, gender, program_name, program_date, theme })
     .select()
     .single();
 
@@ -260,6 +285,9 @@ $('#tabBulk').onclick = () => {
 let lastBulkRows = [];
 $('#bBulkCreate').onclick = async () => {
   const defaultGender = document.querySelector('input[name="bulkGender"]:checked')?.value || 'male';
+  const program_name = ($('#fProgram').value || '').trim() || null;
+  const program_date = ($('#fDate').value || '').trim() || null;
+  const theme = $('#fTheme').value || 'gold';
   const rawLines = ($('#fBulkNames').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   if (!rawLines.length) return $('#bErr').textContent = 'فضلاً اكتب اسماً واحداً على الأقل.';
 
@@ -276,7 +304,7 @@ $('#bBulkCreate').onclick = async () => {
     }
     name = name.replace(/\s+/g, ' ');
     if (name.length >= 3 && name.length <= 150) {
-      payload.push({ full_name: name, gender });
+      payload.push({ full_name: name, gender, program_name, program_date, theme });
     }
   }
   if (!payload.length) return $('#bErr').textContent = 'لم يتم العثور على أسماء صالحة (3 أحرف على الأقل لكل اسم).';

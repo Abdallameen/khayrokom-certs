@@ -138,12 +138,23 @@ async function renderIqraCertificate(cert) {
   return cv;
 }
 
+const WAFA_THEMES = {
+  gold:    { filter: 'none', nameColor: '#7c6340', badgeBg: '#f6eedc', badgeText: '#6b4f23' },
+  emerald: { filter: 'hue-rotate(65deg) saturate(1.15)', nameColor: '#1b5e20', badgeBg: '#e8f5e9', badgeText: '#1b5e20' },
+  navy:    { filter: 'hue-rotate(175deg) saturate(1.1) brightness(0.97)', nameColor: '#1a365d', badgeBg: '#e8eef7', badgeText: '#1a365d' },
+};
+
 /**
  * الشهادة الثانية: شهادة وفاء (2400 x 1790)
+ * تدعم:
+ * - 3 ألوان للقالب (gold / emerald / navy)
+ * - اسم الدورة والتاريخ (اختياري)
+ * - المسمى الوظيفي: رئيس قسم البرامج المركزية فوق أ. محمد بن أحمد حدادي
  */
 async function renderWafaCertificate(cert) {
   await Promise.all([
     document.fonts.load('800 84px Cairo'),
+    document.fonts.load('700 36px Cairo'),
   ]).catch(() => {});
 
   const img = await loadImage('template_wafa.jpg');
@@ -151,7 +162,12 @@ async function renderWafaCertificate(cert) {
   cv.width = img.naturalWidth;
   cv.height = img.naturalHeight;
   const ctx = cv.getContext('2d');
+
+  const theme = WAFA_THEMES[cert.theme] || WAFA_THEMES.gold;
+  ctx.save();
+  ctx.filter = theme.filter;
   ctx.drawImage(img, 0, 0);
+  ctx.restore();
 
   const name = cert.full_name || cert.name || '';
   const cx = cv.width / 2;
@@ -159,9 +175,33 @@ async function renderWafaCertificate(cert) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  ctx.fillStyle = '#7c6340';
+  // الاسم
+  ctx.fillStyle = theme.nameColor;
   fitFont(ctx, name, 800, 78, 'Cairo', 1020, 36);
   ctx.fillText(name, cx, 854);
+
+  // اسم الدورة / المبادرة والتاريخ (إن وُجد)
+  const prog = (cert.program_name || '').trim();
+  const pDate = (cert.program_date || '').trim();
+  if (prog || pDate) {
+    const infoText = prog && pDate
+      ? `نظير جهودكم في: ${prog}  •  ${pDate}`
+      : prog ? `نظير جهودكم في: ${prog}` : pDate;
+    ctx.font = '700 34px Cairo';
+    const tw = Math.min(ctx.measureText(infoText).width + 70, 1750);
+    ctx.fillStyle = theme.badgeBg;
+    ctx.beginPath();
+    ctx.roundRect(cx - tw / 2, 898, tw, 52, 26);
+    ctx.fill();
+    ctx.fillStyle = theme.badgeText;
+    fitFont(ctx, infoText, 700, 34, 'Cairo', 1680, 22);
+    ctx.fillText(infoText, cx, 935);
+  }
+
+  // المسمى الوظيفي فوق أ. محمد بن أحمد حدادي
+  ctx.fillStyle = '#222222';
+  ctx.font = '700 32px Cairo';
+  ctx.fillText('رئيس قسم البرامج المركزية', 600, 1480);
 
   return cv;
 }
