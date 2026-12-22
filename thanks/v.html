@@ -48,7 +48,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 (async () => {
   const id = new URLSearchParams(location.search).get('id');
@@ -65,18 +65,27 @@
       <tr><th>تاريخ الإصدار</th><td>${fmtDate(data.created_at)}</td></tr>
     </table>`;
 
-  const [cvIqra, cvWafa] = await Promise.all([
-    renderIqraCertificate(data),
-    renderWafaCertificate(data),
-  ]);
-  $('#imgIqra').src = cvIqra.toDataURL('image/jpeg', 0.9);
-  $('#imgWafa').src = cvWafa.toDataURL('image/jpeg', 0.9);
-  $('#certsCard').classList.remove('hidden');
-
-  $('#dlIqraPdf').onclick = () => downloadPDF(cvIqra, `شهادة_إقراء_مقرئ_${data.full_name}`);
-  $('#dlIqraPng').onclick = () => downloadPNG(cvIqra, `شهادة_إقراء_مقرئ_${data.full_name}`);
-  $('#dlWafaPdf').onclick = () => downloadPDF(cvWafa, `شهادة_وفاء_${data.full_name}`);
-  $('#dlWafaPng').onclick = () => downloadPNG(cvWafa, `شهادة_وفاء_${data.full_name}`);
+  const wafaOnly = data.cert_mode === 'wafa_only';
+  if (wafaOnly) {
+    $('#imgIqra').closest('.cert-box').classList.add('hidden');
+    const cvWafa = await renderWafaCertificate(data);
+    $('#imgWafa').src = cvWafa.toDataURL('image/jpeg', 0.9);
+    $('#certsCard').classList.remove('hidden');
+    $('#dlWafaPdf').onclick = () => downloadPDF(cvWafa, `شهادة_وفاء_${data.full_name}`);
+    $('#dlWafaPng').onclick = () => downloadPNG(cvWafa, `شهادة_وفاء_${data.full_name}`);
+  } else {
+    const [cvIqra, cvWafa] = await Promise.all([
+      renderIqraCertificate(data),
+      renderWafaCertificate(data),
+    ]);
+    $('#imgIqra').src = cvIqra.toDataURL('image/jpeg', 0.9);
+    $('#imgWafa').src = cvWafa.toDataURL('image/jpeg', 0.9);
+    $('#certsCard').classList.remove('hidden');
+    $('#dlIqraPdf').onclick = () => downloadPDF(cvIqra, `شهادة_إقراء_مقرئ_${data.full_name}`);
+    $('#dlIqraPng').onclick = () => downloadPNG(cvIqra, `شهادة_إقراء_مقرئ_${data.full_name}`);
+    $('#dlWafaPdf').onclick = () => downloadPDF(cvWafa, `شهادة_وفاء_${data.full_name}`);
+    $('#dlWafaPng').onclick = () => downloadPNG(cvWafa, `شهادة_وفاء_${data.full_name}`);
+  }
 })();
 </script>
 </body>

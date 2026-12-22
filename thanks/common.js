@@ -157,7 +157,7 @@ async function renderWafaCertificate(cert) {
     document.fonts.load('700 36px Cairo'),
   ]).catch(() => {});
 
-  const img = await loadImage('template_wafa.jpg');
+  const img = await loadImage('template_wafa.jpg?v=2');
   const cv = document.createElement('canvas');
   cv.width = img.naturalWidth;
   cv.height = img.naturalHeight;
@@ -198,10 +198,15 @@ async function renderWafaCertificate(cert) {
     ctx.fillText(infoText, cx, 935);
   }
 
-  // المسمى الوظيفي فوق أ. محمد بن أحمد حدادي
-  ctx.fillStyle = '#222222';
-  ctx.font = '700 32px Cairo';
-  ctx.fillText('رئيس قسم البرامج المركزية', 600, 1480);
+  // "بكل الحب والتقدير،" في المنتصف
+  ctx.fillStyle = '#111111';
+  ctx.font = '700 48px Cairo';
+  ctx.fillText('بكل الحب والتقدير،', cx, 1435);
+
+  // المسمى الوظيفي فوق أ. محمد بن أحمد حدادي بنفس خط وعرض الاسم
+  ctx.fillStyle = '#111111';
+  ctx.font = '800 42px Cairo';
+  ctx.fillText('رئيس قسم البرامج المركزية', 600, 1455);
 
   return cv;
 }

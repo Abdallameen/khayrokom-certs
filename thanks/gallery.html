@@ -66,7 +66,7 @@ body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:#111612;color:#fff;
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 let list = [], idx = 0, mode = 'both', timer = null;
 const cache = {};
@@ -121,9 +121,12 @@ async function showSlide(i) {
 
 function applyMode() {
   const g = $('#cGrid');
-  $('#imgIqra').classList.toggle('hidden', mode === 'wafa');
-  $('#imgWafa').classList.toggle('hidden', mode === 'iqra');
-  g.classList.toggle('single', mode !== 'both');
+  const item = list[idx];
+  const hideIqra = mode === 'wafa' || item?.cert_mode === 'wafa_only';
+  const hideWafa = mode === 'iqra' && item?.cert_mode !== 'wafa_only';
+  $('#imgIqra').classList.toggle('hidden', hideIqra);
+  $('#imgWafa').classList.toggle('hidden', hideWafa);
+  g.classList.toggle('single', hideIqra || hideWafa);
 }
 
 function renderGridList() {
